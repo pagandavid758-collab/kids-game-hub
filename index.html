@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="小游戏乐园" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#ff9f43" />
+    <title>宝贝小游戏乐园</title>
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.json" />
+  </head>
+  <body>
+    <div class="sky-deco" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="cloud cloud-1"></div>
+      <div class="cloud cloud-2"></div>
+      <div class="cloud cloud-3"></div>
+      <div class="hills"></div>
+    </div>
+
+    <main class="shell">
+      <header class="hero">
+        <div class="brand">
+          <img class="brand-icon" src="./icon.svg" alt="" width="64" height="64" />
+          <div class="brand-text">
+            <h1>宝贝小游戏乐园</h1>
+            <p class="subtitle">点一下就能玩，iPad / 手机都好用</p>
+          </div>
+        </div>
+        <button id="installBtn" class="install-btn" type="button" aria-haspopup="dialog">
+          <span aria-hidden="true">📱</span>
+          <span>存到 iPad 桌面</span>
+        </button>
+      </header>
+
+      <section class="grid" id="gameGrid" aria-label="小游戏列表"></section>
+
+      <footer class="footer">
+        <p>进入游戏后，点击右下角 <strong>🏠 乐园</strong> 随时回来换一个玩</p>
+      </footer>
+    </main>
+
+    <dialog id="installDialog" class="install-dialog" aria-labelledby="installTitle">
+      <div class="dialog-card">
+        <div class="dialog-head">
+          <h2 id="installTitle">📱 把乐园存到 iPad / 手机桌面</h2>
+          <button id="closeDialogBtn" class="close-btn" type="button" aria-label="关闭">✕</button>
+        </div>
+        <p class="dialog-lead">存到桌面后就像 App 一样，全屏点开直接玩！</p>
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <div>
+              <strong>点浏览器「分享」按钮</strong>
+              <p>Safari 右上角或底部那个带向上箭头的方框图标 <code>⎙</code></p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div>
+              <strong>选择「添加到主屏幕」</strong>
+              <p>点右上角「添加」，桌面就会出现可爱的星星乐园图标</p>
+            </div>
+          </li>
+        </ol>
+        <button id="confirmDialogBtn" class="dialog-ok" type="button">我知道啦</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

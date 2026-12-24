@@ -1,0 +1,19 @@
+{
+  "name": "宝贝小游戏乐园",
+  "short_name": "小游戏乐园",
+  "description": "点开就能玩的儿童互动小游戏合集",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff8e8",
+  "theme_color": "#ff9f43",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

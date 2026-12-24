@@ -1,0 +1,189 @@
+import './style.css';
+
+const LAST_PLAYED_KEY = 'kids-game-hub:last-played';
+
+const games = [
+  {
+    id: 'color-fishing',
+    title: '颜色钓鱼小游戏',
+    tag: '英文单词 · 触屏拖拽',
+    desc: '拉下彩色吊钩钓同色小鱼，听英语读单词、配萌萌图标，边玩边记。',
+    href: './games/color-fishing/index.html',
+    bg: 'linear-gradient(135deg, #5bd6ff 0%, #2ca7e0 100%)',
+    shadow: '#2782b0',
+    tagBg: '#dff5ff',
+    tagInk: '#136089',
+    btnBg: 'linear-gradient(180deg, #32b9f2, #1891cc)',
+    btnShadow: '#126b99',
+    svg: `
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <path d="M64 8 v32 c0 12 18 14 18 0" fill="none" stroke="#fff7d6" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="64" cy="14" r="6" fill="#ffd166" stroke="#fff" stroke-width="3"/>
+        <path d="M26 78 C38 50 78 48 92 78 C78 108 38 106 26 78 Z" fill="#ffbd19" stroke="#fff" stroke-width="5"/>
+        <path d="M90 78 L112 60 L108 96 Z" fill="#ff8f1f" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="48" cy="74" r="7" fill="#fff"/>
+        <circle cx="46" cy="74" r="3.5" fill="#3a2614"/>
+        <circle cx="32" cy="54" r="5" fill="#fff" opacity="0.8"/>
+        <circle cx="22" cy="40" r="3.5" fill="#fff" opacity="0.7"/>
+      </svg>
+    `,
+  },
+  {
+    id: 'wolf-rabbit',
+    title: '狼抓兔子 · 3D 动物园',
+    tag: '六大地图 · 砚声版',
+    desc: '可爱 3D 森林和动物园六张地图，叫上动物伙伴一起闯关救小兔。',
+    href: './games/wolf-rabbit/index.html',
+    bg: 'linear-gradient(135deg, #ffd166 0%, #ff8c42 100%)',
+    shadow: '#c96b28',
+    tagBg: '#fff1d4',
+    tagInk: '#9c4a12',
+    btnBg: 'linear-gradient(180deg, #ff9f43, #f0721d)',
+    btnShadow: '#b8500b',
+    svg: `
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <ellipse cx="48" cy="34" rx="11" ry="25" transform="rotate(-10 48 34)" fill="#fffdf8" stroke="#7c4b2d" stroke-width="4.5"/>
+        <ellipse cx="48" cy="36" rx="5.5" ry="15" transform="rotate(-10 48 36)" fill="#ffb3c1"/>
+        <ellipse cx="80" cy="34" rx="11" ry="25" transform="rotate(10 80 34)" fill="#fffdf8" stroke="#7c4b2d" stroke-width="4.5"/>
+        <ellipse cx="80" cy="36" rx="5.5" ry="15" transform="rotate(10 80 36)" fill="#ffb3c1"/>
+        <circle cx="64" cy="74" r="33" fill="#fffdf8" stroke="#7c4b2d" stroke-width="5"/>
+        <circle cx="52" cy="70" r="5" fill="#4f311c"/>
+        <circle cx="76" cy="70" r="5" fill="#4f311c"/>
+        <ellipse cx="64" cy="80" rx="5.5" ry="4" fill="#ff8fab"/>
+        <circle cx="42" cy="80" r="6" fill="#ffccd5" opacity="0.85"/>
+        <circle cx="86" cy="80" r="6" fill="#ffccd5" opacity="0.85"/>
+        <path d="M58 86 Q64 92 70 86" fill="none" stroke="#4f311c" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    `,
+  },
+  {
+    id: 'star-lawn-3d',
+    title: '星星草坪 · 立体花园',
+    tag: '3D 互动 · iPad 声音版',
+    desc: '会发光的 3D 小花园，点一点听声音、收星星，保护可爱的立体草坪。',
+    href: './games/star-lawn-3d/index.html',
+    bg: 'linear-gradient(135deg, #8ee86d 0%, #34b86a 100%)',
+    shadow: '#278b4f',
+    tagBg: '#e4f9df',
+    tagInk: '#1e6e3c',
+    btnBg: 'linear-gradient(180deg, #48c96b, #28a14c)',
+    btnShadow: '#1a7536',
+    svg: `
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <rect x="59" y="64" width="10" height="44" rx="5" fill="#2c8f41"/>
+        <ellipse cx="44" cy="88" rx="16" ry="9" transform="rotate(-24 44 88)" fill="#58d669" stroke="#fff" stroke-width="3.5"/>
+        <ellipse cx="84" cy="88" rx="16" ry="9" transform="rotate(24 84 88)" fill="#58d669" stroke="#fff" stroke-width="3.5"/>
+        <path d="M64 14 L73 37 L98 38 L78 53 L85 76 L64 62 L43 76 L50 53 L30 38 L55 37 Z"
+              fill="#ffe45c" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="56" cy="46" r="4" fill="#6d4117"/>
+        <circle cx="72" cy="46" r="4" fill="#6d4117"/>
+        <path d="M58 54 Q64 59 70 54" fill="none" stroke="#6d4117" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+    `,
+  },
+  {
+    id: 'star-lawn-2d',
+    title: '星星草坪 · 花园闯关',
+    tag: '2D 闯关 · iPad 声音版',
+    desc: '轻巧好上手的 2D 草坪闯关版，节奏轻松、声音清楚，手机也能畅玩。',
+    href: './games/star-lawn-2d/index.html',
+    bg: 'linear-gradient(135deg, #6ce5c7 0%, #24b0a8 100%)',
+    shadow: '#1a827d',
+    tagBg: '#dcf8f6',
+    tagInk: '#126360',
+    btnBg: 'linear-gradient(180deg, #2cc2b8, #1c9690)',
+    btnShadow: '#136b67',
+    svg: `
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <rect x="20" y="76" width="88" height="30" rx="14" fill="#64d96b" stroke="#fff" stroke-width="4.5"/>
+        <circle cx="48" cy="54" r="22" fill="#ffe156" stroke="#fff" stroke-width="4.5"/>
+        <circle cx="41" cy="51" r="3.5" fill="#613a18"/>
+        <circle cx="55" cy="51" r="3.5" fill="#613a18"/>
+        <path d="M43 60 Q48 65 53 60" fill="none" stroke="#613a18" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M88 30 L94 46 L110 47 L97 56 L101 72 L88 63 L75 72 L79 56 L66 47 L82 46 Z"
+              fill="#fff7a8" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>
+      </svg>
+    `,
+  },
+  {
+    id: 'lawn-atlas',
+    title: '草坪伙伴图鉴',
+    tag: '24株植物 + 7位动物 · 有声绘本',
+    desc: '翻开会说话的草坪大百科，认识 24 株植物和 7 位动物好朋友。',
+    href: './games/lawn-atlas/index.html',
+    bg: 'linear-gradient(135deg, #c09eff 0%, #8667f2 100%)',
+    shadow: '#6045bd',
+    tagBg: '#efe8ff',
+    tagInk: '#4f35a6',
+    btnBg: 'linear-gradient(180deg, #987aff, #7453e8)',
+    btnShadow: '#5135b3',
+    svg: `
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <rect x="24" y="28" width="40" height="72" rx="10" fill="#fffaf0" stroke="#fff" stroke-width="4"/>
+        <rect x="64" y="28" width="40" height="72" rx="10" fill="#fff1c9" stroke="#fff" stroke-width="4"/>
+        <line x1="64" y1="28" x2="64" y2="100" stroke="#d5b8ff" stroke-width="5"/>
+        <circle cx="44" cy="58" r="11" fill="#78e06c"/>
+        <rect x="41" y="69" width="6" height="16" rx="3" fill="#3da84a"/>
+        <rect x="74" y="48" width="20" height="6" rx="3" fill="#b48eff"/>
+        <rect x="74" y="62" width="16" height="6" rx="3" fill="#ff9f6e"/>
+        <rect x="74" y="76" width="18" height="6" rx="3" fill="#68d1ff"/>
+        <circle cx="96" cy="24" r="9" fill="#ffd95a" stroke="#fff" stroke-width="3"/>
+      </svg>
+    `,
+  },
+];
+
+let lastPlayedId = '';
+try {
+  lastPlayedId = localStorage.getItem(LAST_PLAYED_KEY) || '';
+} catch {
+  // Ignore storage restrictions
+}
+
+const grid = document.getElementById('gameGrid');
+grid.innerHTML = games
+  .map(
+    (g) => `
+    <a class="card" href="${g.href}" data-game-id="${g.id}"
+       style="--card-bg:${g.bg};--card-shadow:${g.shadow};--tag-bg:${g.tagBg};--tag-ink:${g.tagInk};--btn-bg:${g.btnBg};--btn-shadow:${g.btnShadow};">
+      <div class="card-art">
+        ${lastPlayedId === g.id ? '<span class="last-badge">⭐ 上次在玩</span>' : ''}
+        ${g.svg}
+      </div>
+      <div class="card-body">
+        <span class="card-tag">${g.tag}</span>
+        <h2 class="card-title">${g.title}</h2>
+        <p class="card-desc">${g.desc}</p>
+        <span class="play-pill">▶ 开始玩</span>
+      </div>
+    </a>
+  `,
+  )
+  .join('');
+
+grid.addEventListener('click', (event) => {
+  const card = event.target.closest('a[data-game-id]');
+  if (!card) return;
+  try {
+    localStorage.setItem(LAST_PLAYED_KEY, card.dataset.gameId);
+  } catch {
+    // Ignore storage restrictions
+  }
+});
+
+const installBtn = document.getElementById('installBtn');
+const installDialog = document.getElementById('installDialog');
+const closeDialogBtn = document.getElementById('closeDialogBtn');
+const confirmDialogBtn = document.getElementById('confirmDialogBtn');
+
+installBtn?.addEventListener('click', () => {
+  if (typeof installDialog?.showModal === 'function') {
+    installDialog.showModal();
+  }
+});
+
+closeDialogBtn?.addEventListener('click', () => installDialog?.close());
+confirmDialogBtn?.addEventListener('click', () => installDialog?.close());
+installDialog?.addEventListener('click', (event) => {
+  if (event.target === installDialog) installDialog.close();
+});
