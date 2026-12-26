@@ -306,28 +306,122 @@ function setupFishSwim() {
   });
 }
 
+const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+let audioSessionReady = false;
+let mediaUnlocked = false;
+let wordPlayTimer = 0;
+
+function makeMediaEl(loop = false) {
+  const el = document.createElement("audio");
+  el.preload = "auto";
+  el.loop = loop;
+  el.setAttribute("playsinline", "");
+  el.hidden = true;
+  document.body.appendChild(el);
+  return el;
+}
+
+const bgmAudio = makeMediaEl(true);
+bgmAudio.src = "./assets/audio/bgm.mp3";
+bgmAudio.volume = 0.30;
+
+const wordAudio = makeMediaEl(false);
+wordAudio.volume = 1.0;
+
+const sfxAudio = makeMediaEl(false);
+sfxAudio.volume = 0.65;
+
+function ensureAudioSession() {
+  if (audioSessionReady) return;
+  try {
+    if (navigator.audioSession) {
+      navigator.audioSession.type = "playback";
+      audioSessionReady = navigator.audioSession.type === "playback";
+    }
+  } catch {}
+}
+
+function primeMediaEl(el, preserveSrc = false) {
+  try {
+    if (preserveSrc) {
+      const wasPlaying = !el.paused;
+      if (wasPlaying) return;
+      el.muted = false;
+      return;
+    }
+    el.muted = false;
+    el.src = SILENT_WAV;
+    const p = el.play();
+    if (p && p.then) p.then(() => { el.pause(); el.currentTime = 0; }).catch(() => {});
+  } catch {}
+}
+
+function unlockMediaAudio() {
+  ensureAudioSession();
+  if (mediaUnlocked) return;
+  mediaUnlocked = true;
+  primeMediaEl(wordAudio, false);
+  primeMediaEl(sfxAudio, false);
+  primeMediaEl(bgmAudio, true);
+}
+
+function playSfx(name) {
+  if (musicUserMuted && name === "bgm") return;
+  try {
+    ensureAudioSession();
+    sfxAudio.src = `./assets/audio/${name}.mp3`;
+    sfxAudio.muted = false;
+    sfxAudio.currentTime = 0;
+    const p = sfxAudio.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch {}
+}
+
 function primeVoices() {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.getVoices();
 }
 
+function speakFallback(word) {
+  if (!word || !("speechSynthesis" in window)) return;
+  const utter = () => {
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = "en-US";
+    utterance.rate = 0.82;
+    utterance.pitch = 1.05;
+    utterance.volume = 1;
+    const voices = window.speechSynthesis.getVoices();
+    const voice = voices.find(item => item.lang && item.lang.toLowerCase().startsWith("en-us")) ||
+      voices.find(item => item.lang && item.lang.toLowerCase().startsWith("en"));
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+  };
+  try {
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+      window.setTimeout(utter, 60);
+    } else {
+      utter();
+    }
+  } catch {}
+}
+
 function speak(word) {
-  lastWord = word || lastWord;
-  if (!lastWord || !("speechSynthesis" in window)) return;
-
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(lastWord);
-  utterance.lang = "en-US";
-  utterance.rate = 0.82;
-  utterance.pitch = 1.05;
-  utterance.volume = 1;
-
-  const voices = window.speechSynthesis.getVoices();
-  const voice = voices.find(item => item.lang && item.lang.toLowerCase().startsWith("en-us")) ||
-    voices.find(item => item.lang && item.lang.toLowerCase().startsWith("en"));
-  if (voice) utterance.voice = voice;
-
-  window.speechSynthesis.speak(utterance);
+  const target = (word || lastWord || "").trim().toLowerCase();
+  if (!target) return;
+  lastWord = target;
+  ensureAudioSession();
+  clearTimeout(wordPlayTimer);
+  try {
+    wordAudio.onerror = () => speakFallback(target);
+    wordAudio.src = `./assets/audio/words/${encodeURIComponent(target)}.mp3`;
+    wordAudio.muted = false;
+    wordAudio.currentTime = 0;
+    const p = wordAudio.play();
+    if (p && p.catch) p.catch(() => speakFallback(target));
+  } catch {
+    speakFallback(target);
+  }
 }
 
 function ensureAudio() {
@@ -336,7 +430,7 @@ function ensureAudio() {
   if (!AudioContextCtor) return null;
   audioContext = new AudioContextCtor();
   musicGain = audioContext.createGain();
-  musicGain.gain.value = 0.12;
+  musicGain.gain.value = 0.24;
   musicGain.connect(audioContext.destination);
   return audioContext;
 }
@@ -406,21 +500,38 @@ function scheduleMusicStep() {
   musicTimer = window.setTimeout(scheduleMusicStep, beats * beatMs);
 }
 
-async function startMusic() {
+function startMusicWebAudioFallback() {
   const context = ensureAudio();
-  if (!context || musicOn) return;
-  if (context.state === "suspended") await context.resume();
+  if (!context) return;
+  if (context.state === "suspended") context.resume().catch(() => {});
+  clearTimeout(musicTimer);
+  scheduleMusicStep();
+}
+
+function startMusic() {
+  if (musicOn) return;
+  ensureAudioSession();
   musicOn = true;
   musicUserMuted = false;
   soundButton.classList.add("music-on");
   soundButton.setAttribute("aria-pressed", "true");
-  scheduleMusicStep();
+  try {
+    bgmAudio.muted = false;
+    bgmAudio.volume = 0.30;
+    const p = bgmAudio.play();
+    if (p && p.catch) p.catch(() => {
+      if (musicOn && !musicUserMuted) startMusicWebAudioFallback();
+    });
+  } catch {
+    startMusicWebAudioFallback();
+  }
 }
 
 function stopMusic(userMuted = true) {
   musicOn = false;
   musicUserMuted = userMuted;
   clearTimeout(musicTimer);
+  try { bgmAudio.pause(); } catch {}
   soundButton.classList.remove("music-on");
   soundButton.setAttribute("aria-pressed", "false");
 }
@@ -556,7 +667,8 @@ function showWord(word, color) {
   wordImage.alt = word;
   wordPanel.dataset.color = color;
   requestAnimationFrame(() => wordPanel.classList.add("show"));
-  speak(word);
+  clearTimeout(wordPlayTimer);
+  wordPlayTimer = window.setTimeout(() => speak(word), 180);
 
   hideWordTimer = window.setTimeout(() => {
     hideWord();
@@ -621,6 +733,7 @@ function markSuccess(hook, target) {
   target.classList.add("caught");
   hook.classList.add("success", "done");
   sparkleAt(target, color);
+  playSfx("catch");
   updateScore();
   showWord(word, color);
 
@@ -631,6 +744,7 @@ function markSuccess(hook, target) {
 }
 
 function markMiss(hook) {
+  playSfx("miss");
   hook.classList.add("miss");
   window.setTimeout(() => hook.classList.remove("miss"), 320);
 }
@@ -649,6 +763,7 @@ function finishDrag(hook) {
 
 function beginDrag(hook, point, pointerId = null) {
   if (hook.classList.contains("done")) return;
+  unlockMediaAudio();
   primeVoices();
   if (!musicOn && !musicUserMuted) startMusic();
   hideWord();
@@ -773,13 +888,16 @@ window.addEventListener("touchcancel", onTouchEnd, { passive: false });
 window.addEventListener("mousemove", onMouseMove);
 window.addEventListener("mouseup", onMouseUp);
 
-soundButton.addEventListener("click", toggleMusic);
+document.addEventListener("touchstart", () => { unlockMediaAudio(); }, { capture: true, passive: true });
+document.addEventListener("pointerdown", () => { unlockMediaAudio(); }, { capture: true, passive: true });
+
+soundButton.addEventListener("click", () => { unlockMediaAudio(); toggleMusic(); });
 
 packButtons.forEach(button => {
-  button.addEventListener("click", () => setWordPack(button.dataset.pack));
+  button.addEventListener("click", () => { unlockMediaAudio(); setWordPack(button.dataset.pack); });
 });
 
-replayButton.addEventListener("click", () => speak(lastWord));
+replayButton.addEventListener("click", () => { unlockMediaAudio(); speak(lastWord); });
 closeWordButton.addEventListener("click", () => {
   const shouldReset = caught.size >= fish.length;
   hideWord();
