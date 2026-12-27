@@ -31,8 +31,8 @@ const games = [
   {
     id: 'wolf-rabbit',
     title: '狼抓兔子 · 3D 动物园',
-    tag: '六大地图 · 砚声版',
-    desc: '可爱 3D 森林和动物园六张地图，叫上动物伙伴一起闯关救小兔。',
+    tag: '六大地图 · 小芽童声版',
+    desc: '可爱 3D 森林和动物园六张地图，听小芽童声一起闯关救小兔。',
     href: './games/wolf-rabbit/index.html',
     bg: 'linear-gradient(135deg, #ffd166 0%, #ff8c42 100%)',
     shadow: '#c96b28',
@@ -59,8 +59,8 @@ const games = [
   {
     id: 'star-lawn-3d',
     title: '星星草坪 · 立体花园',
-    tag: '3D 互动 · iPad 声音版',
-    desc: '会发光的 3D 小花园，点一点听声音、收星星，保护可爱的立体草坪。',
+    tag: '3D 互动 · 小芽童声',
+    desc: '会发光的 3D 小花园，听小芽童声指引、收星星，保护立体草坪。',
     href: './games/star-lawn-3d/index.html',
     bg: 'linear-gradient(135deg, #8ee86d 0%, #34b86a 100%)',
     shadow: '#278b4f',
@@ -84,8 +84,8 @@ const games = [
   {
     id: 'star-lawn-2d',
     title: '星星草坪 · 花园闯关',
-    tag: '2D 闯关 · iPad 声音版',
-    desc: '轻巧好上手的 2D 草坪闯关版，节奏轻松、声音清楚，手机也能畅玩。',
+    tag: '2D 闯关 · 小芽童声',
+    desc: '轻巧好上手的 2D 草坪闯关版，配小芽童声提示，手机也能畅玩。',
     href: './games/star-lawn-2d/index.html',
     bg: 'linear-gradient(135deg, #6ce5c7 0%, #24b0a8 100%)',
     shadow: '#1a827d',
@@ -108,8 +108,8 @@ const games = [
   {
     id: 'lawn-atlas',
     title: '草坪伙伴图鉴',
-    tag: '24株植物 + 7位动物 · 有声绘本',
-    desc: '翻开会说话的草坪大百科，认识 24 株植物和 7 位动物好朋友。',
+    tag: '24株植物 + 7位动物 · 小芽童声',
+    desc: '翻开会说话的草坪大百科，听小芽童声介绍 24 株植物和 7 位动物伙伴。',
     href: './games/lawn-atlas/index.html',
     bg: 'linear-gradient(135deg, #c09eff 0%, #8667f2 100%)',
     shadow: '#6045bd',
