@@ -109,11 +109,20 @@ button {
   --theme-accent: #1cb89a;
 }
 
-.water-backdrop,
-.water-backdrop > span {
+.water-backdrop {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.water-backdrop > span {
+  position: absolute;
+  pointer-events: none;
+}
+
+.water-backdrop > .sun-rays,
+.water-backdrop > .stars-layer {
+  inset: 0;
 }
 
 .water-backdrop::before {
@@ -161,9 +170,10 @@ button {
 }
 
 .sand {
-  top: auto;
-  height: 17%;
+  left: 0;
+  right: 0;
   bottom: -2%;
+  height: 17%;
   background: linear-gradient(175deg, var(--sand-1), var(--sand-2));
   clip-path: ellipse(72% 52% at 50% 68%);
 }
