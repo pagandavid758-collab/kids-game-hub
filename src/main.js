@@ -6,8 +6,8 @@ const games = [
   {
     id: 'color-fishing',
     title: '颜色钓鱼小游戏',
-    tag: '10种颜色 · 海洋贴纸 · 真人英语',
-    desc: '10 种彩色小鱼和彩虹彩蛋鱼！换海底场景、集海洋贴纸，听英语学颜色和单词。',
+    tag: '10种颜色 · 自由选关 · 海洋贴纸',
+    desc: '10 种彩色小鱼和彩虹彩蛋鱼！9 关随时选、换海底场景、集贴纸、听真人英语。',
     href: './games/color-fishing/index.html',
     bg: 'linear-gradient(135deg, #5bd6ff 0%, #2ca7e0 100%)',
     shadow: '#2782b0',

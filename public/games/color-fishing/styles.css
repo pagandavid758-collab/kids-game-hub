@@ -32,10 +32,10 @@ button {
 
 .game {
   --hook-count: 4;
-  --ring-top: clamp(72px, 8.6vw, 102px);
-  --ring-size: clamp(58px, calc(74vw / var(--hook-count)), 104px);
-  --line-width: clamp(6px, 0.58vw, 10px);
-  --tip-offset: calc(var(--ring-size) + clamp(32px, 3.6vw, 52px));
+  --ring-top: clamp(74px, 8.2vw, 96px);
+  --ring-size: clamp(52px, calc(70vw / var(--hook-count)), 92px);
+  --line-width: clamp(4px, 0.42vw, 6px);
+  --tip-offset: calc(var(--ring-size) * 1.2273);
   --sky-1: #a7e0f8;
   --sky-2: #9ad8f0;
   --sky-3: #6ccae2;
@@ -407,6 +407,33 @@ button {
   height: 72%;
 }
 
+.level-button {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(4px, 0.5vw, 7px);
+  padding: 2px 8px 2px 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.level-button:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.level-button:active {
+  transform: scale(0.95);
+}
+
+.level-caret {
+  font-size: clamp(11px, 1vw, 14px);
+  line-height: 1;
+  opacity: 0.9;
+}
+
 .level-label {
   min-width: 2ch;
   color: #fff;
@@ -431,8 +458,16 @@ button {
 
 .score-dots i.done {
   background: var(--dot-color, #9bd86e);
-  box-shadow: inset 0 0 0 3px #fff;
-  transform: scale(1.12);
+  box-shadow: inset 0 0 0 3px #fff, 0 0 0 1.5px rgba(15, 45, 75, 0.25);
+  transform: scale(1.14);
+}
+
+.score-dots i.done[style*="#ffffff"] {
+  box-shadow: inset 0 0 0 3px #38bdf8, 0 0 0 2px #0f5cb3;
+}
+
+.score-dots i.pop {
+  animation: dot-pop 520ms cubic-bezier(0.18, 0.9, 0.32, 1.35);
 }
 
 /* Bottom word pack switcher (leaves room for bottom-right 🏠 乐园 FAB) */
@@ -493,29 +528,29 @@ button {
 .hook {
   --pull: 0px;
   --drag-x: 0px;
-  --cord-length: calc(var(--pull) + var(--ring-top) + (var(--ring-size) * 0.5));
+  --cord-length: calc(var(--pull) + var(--ring-top) + (var(--ring-size) * 0.06));
   --cord-angle: 0deg;
   position: absolute;
   top: 0;
   left: var(--hook-x);
-  width: clamp(60px, calc(86vw / var(--hook-count)), 120px);
+  width: clamp(64px, calc(86vw / var(--hook-count)), 120px);
   height: 100%;
   transform: translateX(-50%);
   background: transparent;
-  cursor: grab;
-  touch-action: none;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
-.hook:active,
 .hook.dragging {
-  cursor: grabbing;
   z-index: 25;
 }
 
 .hook.done {
+  opacity: 0.65;
+}
+
+.hook.done .hook-head {
   pointer-events: none;
-  opacity: 0.72;
+  cursor: default;
 }
 
 .cord {
@@ -524,11 +559,25 @@ button {
   left: 50%;
   width: var(--line-width);
   height: var(--cord-length);
-  border-radius: 0 0 999px 999px;
-  background: #fff;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.72), #ffffff 48%, rgba(203, 213, 225, 0.92));
   transform: translateX(-50%) rotate(var(--cord-angle));
   transform-origin: top center;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 4px rgba(15, 45, 75, 0.16);
+}
+
+.cord::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: clamp(14px, 1.5vw, 20px);
+  height: clamp(14px, 1.5vw, 20px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff8cc, #f5b82e 58%, #b87308);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+  transform: translateX(-50%);
 }
 
 .hook-head {
@@ -536,65 +585,53 @@ button {
   top: calc(var(--pull) + var(--ring-top));
   left: calc(50% + var(--drag-x));
   width: var(--ring-size);
-  height: calc(var(--ring-size) + clamp(36px, 3.8vw, 60px));
+  height: calc(var(--ring-size) * 1.6);
   transform: translateX(-50%);
+  transform-origin: 50% 6.25%;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
   transition: transform 160ms ease;
 }
 
-.ring {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--ring-size);
-  aspect-ratio: 1;
-  border: clamp(6px, 0.7vw, 10px) solid #fff;
-  border-radius: 50%;
-  background: var(--hook-fill);
-  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.08), 0 6px 0 rgba(0, 0, 0, 0.08);
-}
-
-.ring::after {
+/* Generous vertical touch halo without colliding with neighboring mobile hooks */
+.hook-head::before {
   content: "";
   position: absolute;
-  left: 18%;
-  top: 16%;
-  width: 26%;
-  height: 16%;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  transform: rotate(-28deg);
+  inset: -10px -2px;
 }
 
-.hook[data-color="white"] .ring {
-  border-color: #d7e4ef;
-  box-shadow: inset 0 -6px 0 rgba(100, 116, 139, 0.16), 0 6px 0 rgba(71, 85, 105, 0.14);
+.hook.dragging .hook-head {
+  cursor: grabbing;
+  transform: translateX(-50%) scale(1.06);
 }
 
-.hook[data-color="black"] .ring {
-  box-shadow: inset 0 -6px 0 rgba(255, 255, 255, 0.14), 0 6px 0 rgba(0, 0, 0, 0.18);
+.hook-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(15, 45, 75, 0.18));
 }
 
-.j-hook {
-  position: absolute;
-  top: calc(var(--ring-size) - clamp(9px, 0.95vw, 14px));
-  left: 50%;
-  width: clamp(28px, 3vw, 48px);
-  height: clamp(34px, 3.4vw, 56px);
-  border: clamp(6px, 0.68vw, 10px) solid #fff;
-  border-top: 0;
-  border-left: 0;
-  border-radius: 0 0 999px 0;
-  transform: translateX(-50%);
+.hook.locked .hook-svg {
+  filter:
+    drop-shadow(0 0 12px rgba(255, 240, 120, 0.98))
+    drop-shadow(0 0 20px rgba(255, 190, 40, 0.85))
+    drop-shadow(0 6px 8px rgba(15, 45, 75, 0.2));
+  animation: hook-lock-pulse 420ms ease-in-out infinite alternate;
 }
 
 .hook-tip {
   position: absolute;
-  top: calc(var(--pull) + var(--ring-top) + var(--tip-offset));
-  left: calc(50% + var(--drag-x));
+  top: var(--tip-offset);
+  left: calc(var(--ring-size) * 0.7091);
   width: 18px;
   height: 18px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .hook.returning .hook-head,
@@ -611,8 +648,9 @@ button {
   animation: hook-pop 420ms ease;
 }
 
-.hook.miss .hook-head {
-  animation: hook-shake 300ms ease;
+.hook.miss .hook-svg {
+  transform-origin: 50% 6.25%;
+  animation: hook-shake 320ms ease;
 }
 
 /* Fish & 10 distinct ocean creatures */
@@ -642,10 +680,22 @@ button {
 
 .fish.target-match {
   filter:
-    drop-shadow(0 0 14px rgba(255, 255, 255, 0.96))
-    drop-shadow(0 0 22px var(--fish))
-    drop-shadow(0 6px 0 rgba(36, 98, 134, 0.1));
-  transform: translate(calc(-50% + var(--swim-x)), calc(-50% + var(--swim-y) + var(--bob))) scaleX(var(--face)) scale(calc(var(--scale, 1) * 1.1));
+    drop-shadow(0 0 16px rgba(255, 255, 255, 0.98))
+    drop-shadow(0 0 26px var(--fish))
+    drop-shadow(0 6px 0 rgba(36, 98, 134, 0.12));
+  transform: translate(calc(-50% + var(--swim-x)), calc(-50% + var(--swim-y) + var(--bob))) scaleX(var(--face)) scale(calc(var(--scale, 1) * 1.14));
+  z-index: 16;
+}
+
+.fish.target-match::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 4px dashed rgba(255, 244, 150, 0.95);
+  box-shadow: 0 0 18px rgba(255, 224, 102, 0.85);
+  animation: match-ring 650ms ease-in-out infinite alternate;
+  pointer-events: none;
 }
 
 .fish.target-wrong {
@@ -958,7 +1008,10 @@ button {
 /* Black Orca-style fish */
 .shape-orca .body {
   background: linear-gradient(180deg, #1f2937 0%, #0f172a 100%);
-  box-shadow: inset 0 0 0 3px #475569;
+  box-shadow: inset 0 0 0 3px #94a3b8;
+}
+.game[data-theme="starry"] .shape-orca .body {
+  box-shadow: inset 0 0 0 3px #cbd5e1, 0 0 10px rgba(148, 197, 255, 0.35);
 }
 .shape-orca .belly {
   left: 18%;
@@ -1022,14 +1075,19 @@ button {
 .word-panel[hidden] { display: none !important; }
 .word-panel.show { opacity: 1; transform: scale(1); pointer-events: auto; }
 
+.word-panel.show .word-card {
+  animation: card-spring 340ms cubic-bezier(0.18, 0.9, 0.32, 1.32);
+}
+
 .word-card {
   position: relative;
   width: min(68vw, 520px);
   min-width: 260px;
   padding: clamp(12px, 1.8vw, 22px);
   border-radius: 28px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 18px 44px rgba(24, 86, 122, 0.28), inset 0 0 0 7px rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.95);
+  border: 6px solid var(--card-glow, #ffd166);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--card-glow, #ffd166) 55%, transparent), 0 18px 44px rgba(24, 86, 122, 0.3);
 }
 
 .word-card img {
@@ -1188,21 +1246,174 @@ button {
   animation: sticker-bounce 450ms ease;
 }
 
+/* Level selector modal */
+.level-card {
+  width: min(92vw, 540px);
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.level-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 14px 8px;
+  border-radius: 22px;
+  background: #f5f9fc;
+  border: 3px solid #dce7f2;
+  color: #4f311c;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.level-slot:active {
+  transform: scale(0.95);
+}
+
+.level-slot.cleared {
+  background: linear-gradient(180deg, #fffdf4, #fff0c8);
+  border-color: #ffd166;
+}
+
+.level-slot.current {
+  background: linear-gradient(180deg, #ffeaa6, #ffbe3b);
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #ff981a, 0 8px 18px rgba(217, 138, 18, 0.25);
+  color: #5c2d08;
+}
+
+.level-slot-num {
+  font-size: clamp(20px, 2.8vw, 26px);
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.level-slot-meta {
+  font-size: 12px;
+  font-weight: 800;
+  color: #6b5344;
+}
+
+.level-slot.current .level-slot-meta {
+  color: #6d3408;
+}
+
+.level-slot-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.level-theme-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.level-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.level-nav-btn {
+  flex: 1;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #f1e6d2;
+  color: #5c3a21;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 #d4bfa0;
+}
+
+.level-nav-btn.accent {
+  background: linear-gradient(180deg, #ffcf56, #ff9924);
+  color: #fff;
+  box-shadow: 0 3px 0 #c96c00;
+}
+
+.level-nav-btn:active {
+  transform: translateY(2px);
+}
+
 .spark-layer {
   position: absolute;
   inset: 0;
-  z-index: 45;
+  z-index: 56;
   pointer-events: none;
 }
 
 .spark {
   position: absolute;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.55);
-  animation: spark 760ms ease-out forwards;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.6);
+  animation: spark 820ms ease-out forwards;
+}
+
+.spark.star-spark {
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(50% 0%, 63% 35%, 100% 50%, 63% 65%, 50% 100%, 37% 65%, 0% 50%, 37% 35%);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95));
+  animation: star-spark 880ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.splash-ring {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 6px solid var(--ring-color, #fff);
+  box-shadow: 0 0 16px var(--ring-color, #fff);
+  transform: translate(-50%, -50%) scale(0.35);
+  animation: splash-expand 760ms ease-out forwards;
+}
+
+.splash-ring.ring-2 {
+  border-color: #fff;
+  border-width: 4px;
+  animation-delay: 110ms;
+  animation-duration: 840ms;
+}
+
+.catch-callout {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: #fffdf5;
+  border: 4px solid var(--callout-color, #ff8426);
+  color: var(--callout-color, #ff8426);
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px rgba(15, 45, 75, 0.28);
+  animation: callout-pop 1150ms cubic-bezier(0.18, 0.9, 0.32, 1.32) forwards;
+}
+
+.catch-callout.bonus {
+  background: linear-gradient(90deg, #fff5d6, #ffe3f3, #dff6ff);
 }
 
 @keyframes drift {
@@ -1237,9 +1448,9 @@ button {
 }
 
 @keyframes hook-shake {
-  0%, 100% { transform: translateX(-50%) rotate(0deg); }
-  30% { transform: translateX(-54%) rotate(-5deg); }
-  65% { transform: translateX(-46%) rotate(5deg); }
+  0%, 100% { transform: rotate(0deg); }
+  28% { transform: rotate(-6deg); }
+  66% { transform: rotate(6deg); }
 }
 
 @keyframes caught-float {
@@ -1251,6 +1462,44 @@ button {
 @keyframes spark {
   0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.15); }
+}
+
+@keyframes star-spark {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.25) rotate(160deg); }
+}
+
+@keyframes splash-expand {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.35); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(4.2); }
+}
+
+@keyframes callout-pop {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.45); }
+  22% { opacity: 1; transform: translate(-50%, -70%) scale(1.12); }
+  75% { opacity: 1; transform: translate(-50%, -95%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -140%) scale(0.92); }
+}
+
+@keyframes dot-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.55); }
+  100% { transform: scale(1.14); }
+}
+
+@keyframes hook-lock-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.09); }
+}
+
+@keyframes match-ring {
+  from { opacity: 0.72; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes card-spring {
+  0% { transform: scale(0.76); opacity: 0.4; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 @keyframes pop-in {
@@ -1265,9 +1514,9 @@ button {
 
 @media (max-width: 760px) and (orientation: portrait) {
   .game {
-    --ring-top: clamp(78px, 16vw, 108px);
-    --ring-size: clamp(46px, calc(82vw / var(--hook-count)), 82px);
-    --tip-offset: calc(var(--ring-size) + clamp(26px, 6.5vw, 44px));
+    --ring-top: clamp(82px, 19vw, 110px);
+    --ring-size: clamp(44px, calc(72vw / var(--hook-count)), 72px);
+    --tip-offset: calc(var(--ring-size) * 1.2273);
   }
 
   .top-left-bar { left: 10px; top: 12px; gap: 6px; }
@@ -1293,6 +1542,19 @@ button {
     padding: 0 9px;
     font-size: 11px;
   }
+}
+
+@media (max-width: 460px) and (orientation: portrait) {
+  .top-left-bar, .top-right-bar { gap: 4px; }
+  .round-button { width: 38px; }
+  .album-button { height: 36px; padding: 0 8px; font-size: 11px; gap: 4px; }
+  .album-button svg { width: 17px; height: 17px; }
+  .score-card { height: 36px; padding: 0 7px 0 4px; gap: 4px; border-width: 3px; }
+  .level-button { gap: 3px; padding: 1px 5px 1px 1px; }
+  .badge { width: 20px; border-radius: 8px; }
+  .level-label { font-size: 13px; }
+  .score-dots { gap: 3px; }
+  .score-dots i { width: 9px; }
 }
 
 @media (min-width: 761px) {

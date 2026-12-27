@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#8fd4f2">
     <title>Color Fishing · 彩色钓鱼乐园</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=20261227-2">
+    <link rel="stylesheet" href="styles.css?v=20261227-6">
   </head>
   <body>
     <main id="game" class="game" data-theme="sunny" aria-label="Color Fishing">
@@ -53,12 +53,15 @@
 
       <div class="top-right-bar">
         <section class="score-card" aria-label="Score">
-          <span class="badge" aria-hidden="true">
-            <svg viewBox="0 0 32 32">
-              <path d="M16 4.2 19.3 11l7.5 1.1-5.4 5.3 1.3 7.5L16 21.4 9.3 24.9l1.3-7.5-5.4-5.3L12.7 11 16 4.2Z" fill="currentColor"></path>
-            </svg>
-          </span>
-          <strong id="levelLabel" class="level-label">L1</strong>
+          <button id="levelButton" class="level-button" type="button" aria-label="选择关卡" title="点击选关">
+            <span class="badge" aria-hidden="true">
+              <svg viewBox="0 0 32 32">
+                <path d="M16 4.2 19.3 11l7.5 1.1-5.4 5.3 1.3 7.5L16 21.4 9.3 24.9l1.3-7.5-5.4-5.3L12.7 11 16 4.2Z" fill="currentColor"></path>
+              </svg>
+            </span>
+            <strong id="levelLabel" class="level-label">L1</strong>
+            <span class="level-caret" aria-hidden="true">▾</span>
+          </button>
           <span id="scoreDots" class="score-dots" aria-hidden="true"></span>
         </section>
 
@@ -127,9 +130,31 @@
         </div>
       </section>
 
+      <section id="levelPanel" class="album-panel level-panel" hidden aria-label="选择关卡">
+        <div class="album-card level-card">
+          <header class="album-head">
+            <div>
+              <h2>选择关卡</h2>
+              <p>9 关全部开放，随时往后闯或往回玩！</p>
+            </div>
+            <button id="closeLevelButton" class="round-button album-close" type="button" aria-label="关闭选关">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M18 18 46 46M46 18 18 46" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"></path>
+              </svg>
+            </button>
+          </header>
+          <div id="levelGrid" class="level-grid"></div>
+          <footer class="level-footer">
+            <button id="prevLevelBtn" class="level-nav-btn" type="button">◀ 上一关</button>
+            <button id="jumpLastLevelBtn" class="level-nav-btn accent" type="button">直达 L9</button>
+            <button id="nextLevelBtn" class="level-nav-btn" type="button">下一关 ▶</button>
+          </footer>
+        </div>
+      </section>
+
       <div id="sparkLayer" class="spark-layer" aria-hidden="true"></div>
     </main>
-    <script src="app.js?v=20261227-1"></script>
+    <script src="app.js?v=20261227-6"></script>
     <a id="hub-home-fab" href="../../index.html" aria-label="返回小游戏乐园" style="position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:2147483647;display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:999px;background:rgba(255,250,235,0.88);color:#5c3a21;font:700 14px/1 'Yuanti SC','PingFang SC',sans-serif;text-decoration:none;border:2px solid rgba(255,255,255,0.95);box-shadow:0 3px 10px rgba(0,0,0,0.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0.82;">🏠 乐园</a>
   </body>
 </html>

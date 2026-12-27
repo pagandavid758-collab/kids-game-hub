@@ -2,7 +2,14 @@ const game = document.getElementById("game");
 const hooksContainer = document.getElementById("hooks");
 const fishLayer = document.getElementById("fishLayer");
 const scoreDotsEl = document.getElementById("scoreDots");
+const levelButton = document.getElementById("levelButton");
 const levelLabel = document.getElementById("levelLabel");
+const levelPanel = document.getElementById("levelPanel");
+const levelGrid = document.getElementById("levelGrid");
+const closeLevelButton = document.getElementById("closeLevelButton");
+const prevLevelBtn = document.getElementById("prevLevelBtn");
+const nextLevelBtn = document.getElementById("nextLevelBtn");
+const jumpLastLevelBtn = document.getElementById("jumpLastLevelBtn");
 const packButtons = Array.from(document.querySelectorAll(".pack-button"));
 const wordPanel = document.getElementById("wordPanel");
 const wordImage = document.getElementById("wordImage");
@@ -24,7 +31,10 @@ const sparkLayer = document.getElementById("sparkLayer");
 
 const THEME_KEY = "color-fishing:theme:v1";
 const STICKERS_KEY = "color-fishing:stickers:v1";
+const PROGRESS_KEY = "color-fishing:progress:v1";
+const MAX_LEVEL = 9;
 const OCEAN_THEMES = ["sunny", "sunset", "starry", "lagoon"];
+const THEME_SWATCH = { sunny: "#6ccae2", sunset: "#ff9e8e", starry: "#2d4c84", lagoon: "#45cfb9" };
 
 const COLOR_CATALOG = {
   red: {
@@ -172,6 +182,20 @@ let level = 1;
 let roundCompleteHandled = false;
 let activeHook = null;
 let activePointerId = null;
+let activeCaptureEl = null;
+let matchedFishEl = null;
+let autoBiteTimer = 0;
+let autoBiteTarget = null;
+let autoBiteGeneration = 0;
+let roundGeneration = 0;
+let wordShowRaf = 0;
+let wordDelayTimer = 0;
+let speechFallbackTimer = 0;
+let wordRequestId = 0;
+let stickerSvgSeq = 0;
+const hookReturnTimers = new Map();
+const hookReturnRafs = new Map();
+const hookGestureIds = new WeakMap();
 let startX = 0;
 let startY = 0;
 let startDragX = 0;
@@ -181,6 +205,7 @@ let lastVoiceColor = "yellow";
 let hideWordTimer = 0;
 let resetTimer = 0;
 let celebrateTimer = 0;
+let lastFrameTime = performance.now();
 let audioContext = null;
 let musicGain = null;
 let musicTimer = 0;
@@ -191,6 +216,7 @@ let userPickedTheme = false;
 let currentTheme = "sunny";
 
 const unlockedStickers = new Set();
+const clearedLevels = new Set();
 try {
   const savedTheme = localStorage.getItem(THEME_KEY);
   if (OCEAN_THEMES.includes(savedTheme)) {
@@ -201,7 +227,64 @@ try {
   if (Array.isArray(savedStickers)) {
     savedStickers.filter(id => STICKERS.some(s => s.id === id)).forEach(id => unlockedStickers.add(id));
   }
+  const savedProgress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
+  if (savedProgress && typeof savedProgress === "object") {
+    const lv = Number(savedProgress.lastLevel);
+    if (Number.isInteger(lv) && lv >= 1 && lv <= MAX_LEVEL) level = lv;
+    if (Array.isArray(savedProgress.clearedLevels)) {
+      savedProgress.clearedLevels
+        .filter(n => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL)
+        .forEach(n => clearedLevels.add(n));
+    }
+  }
+  if (!userPickedTheme) {
+    currentTheme = OCEAN_THEMES[(level - 1) % OCEAN_THEMES.length];
+  }
 } catch {}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+      lastLevel: level,
+      clearedLevels: [...clearedLevels].sort((a, b) => a - b)
+    }));
+  } catch {}
+}
+
+function renderLevelGrid() {
+  if (!levelGrid) return;
+  const rows = [];
+  for (let lv = 1; lv <= MAX_LEVEL; lv += 1) {
+    const hooksCount = lv === 1 ? 4 : lv === 2 ? 5 : 6;
+    const desc = lv === 1 ? "4色鱼" : `${hooksCount}色+彩虹`;
+    const theme = OCEAN_THEMES[(lv - 1) % OCEAN_THEMES.length];
+    const isCurrent = lv === level;
+    const isCleared = clearedLevels.has(lv);
+    rows.push(`<button class="level-slot${isCleared ? " cleared" : ""}${isCurrent ? " current" : ""}" type="button" data-level="${lv}" aria-pressed="${isCurrent}">
+      ${isCleared ? '<span class="level-slot-badge" aria-label="已通关">⭐</span>' : ""}
+      <span class="level-theme-dot" style="background:${THEME_SWATCH[theme]};"></span>
+      <span class="level-slot-num">L${lv}</span>
+      <span class="level-slot-meta">${desc}</span>
+    </button>`);
+  }
+  levelGrid.innerHTML = rows.join("");
+}
+
+function selectLevel(targetLevel) {
+  const nextLv = clamp(Math.round(Number(targetLevel) || 1), 1, MAX_LEVEL);
+  cancelDrag(false);
+  hideWord();
+  hideCelebrateBanner();
+  level = nextLv;
+  saveProgress();
+  if (!userPickedTheme) {
+    applyTheme(OCEAN_THEMES[(level - 1) % OCEAN_THEMES.length]);
+  }
+  if (levelPanel) levelPanel.hidden = true;
+  updateLevel();
+  renderLevelGrid();
+  resetRound();
+}
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -259,8 +342,10 @@ function stickerSvg(sticker) {
       return `<svg viewBox="0 0 80 80"><path d="M16 50q8-28 38-26 10 1 16 14-10 4-16 10-16 2-24 12-10-2-14-10Z" fill="${c}" stroke="#fff" stroke-width="3"/><path d="M16 50 6 44l4 14Z" fill="${d}"/><circle cx="56" cy="35" r="2.8" fill="#182230"/></svg>`;
     case "sunfish":
       return `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="22" fill="${c}" stroke="#fff" stroke-width="3"/><path d="M18 40 8 30v20Z" fill="${d}"/><path d="M28 50q12 9 24 0" fill="#fff" opacity=".85"/><circle cx="46" cy="34" r="4" fill="#fff"/><circle cx="47" cy="34" r="2" fill="#23152a"/></svg>`;
-    default:
-      return `<svg viewBox="0 0 80 80"><defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#ff5f6d"/><stop offset=".33" stop-color="#ffe95c"/><stop offset=".66" stop-color="#4facfe"/><stop offset="1" stop-color="#a949ef"/></linearGradient></defs><path d="M22 42 8 28v28Z" fill="url(#rb)"/><ellipse cx="44" cy="42" rx="23" ry="15" fill="url(#rb)" stroke="#fff" stroke-width="3"/><path d="M36 27l5-10 4 6 4-8 4 12Z" fill="#ffd166"/><circle cx="58" cy="38" r="3.5" fill="#fff"/><circle cx="59" cy="38" r="1.8" fill="#23152a"/></svg>`;
+    default: {
+      const gid = `rb-${++stickerSvgSeq}`;
+      return `<svg viewBox="0 0 80 80"><defs><linearGradient id="${gid}" x1="0" x2="1"><stop offset="0" stop-color="#ff5f6d"/><stop offset=".33" stop-color="#ffe95c"/><stop offset=".66" stop-color="#4facfe"/><stop offset="1" stop-color="#a949ef"/></linearGradient></defs><path d="M22 42 8 28v28Z" fill="url(#${gid})"/><ellipse cx="44" cy="42" rx="23" ry="15" fill="url(#${gid})" stroke="#fff" stroke-width="3"/><path d="M36 27l5-10 4 6 4-8 4 12Z" fill="#ffd166"/><circle cx="58" cy="38" r="3.5" fill="#fff"/><circle cx="59" cy="38" r="1.8" fill="#23152a"/></svg>`;
+    }
   }
 }
 
@@ -308,30 +393,119 @@ function drawNextColors(count) {
   return picked;
 }
 
+function getHookMetrics() {
+  const w = game.clientWidth || window.innerWidth || 1024;
+  const h = game.clientHeight || window.innerHeight || 768;
+  const count = Math.max(4, activeColors.length || 4);
+  const portrait = window.matchMedia
+    ? window.matchMedia("(max-width: 760px) and (orientation: portrait)").matches
+    : (w <= 760 && h >= w);
+
+  let ringTop;
+  let ringSize;
+  if (portrait) {
+    ringTop = clamp(w * 0.19, 82, 110);
+    ringSize = clamp((w * 0.72) / count, 44, 72);
+  } else {
+    ringTop = clamp(w * 0.082, 74, 96);
+    ringSize = clamp((w * 0.70) / count, 52, 92);
+  }
+
+  // Exact match with SVG viewBox 110x176: eyelet y=11, pearl center (78, 135)
+  const eyeletOffsetY = (ringSize * 11) / 110;
+  const tipOffset = ringSize * (135 / 110);
+  const tipRestY = ringTop + tipOffset;
+  return { ringTop, ringSize, eyeletOffsetY, tipOffset, tipRestY };
+}
+
 function hookPositions(count) {
-  if (count === 4) return [22, 41, 59, 78];
-  if (count === 5) return [16, 33, 50, 67, 84];
-  return [13, 27.8, 42.6, 57.4, 72.2, 87];
+  const w = game.clientWidth || window.innerWidth || 1024;
+  const portrait = w <= 760;
+  if (count === 4) return portrait ? [14, 38, 62, 86] : [25, 41.7, 58.3, 75];
+  if (count === 5) return portrait ? [12, 31, 50, 69, 88] : [20, 35, 50, 65, 80];
+  return portrait ? [11, 26.6, 42.2, 57.8, 73.4, 89] : [15, 29, 43, 57, 71, 85];
+}
+
+function buildHookSvg(colorId, c) {
+  const uid = `hk-${colorId}`;
+  const isWhite = colorId === "white";
+  const isBlack = colorId === "black";
+  const rimStroke = isWhite ? "#94a3b8" : (isBlack ? "#facc15" : "#ffffff");
+  const topHighlight = isWhite ? "#f8fafc" : "#ffffff";
+  const bodyLow = isWhite ? "#cbd5e1" : c.fishDark;
+  const bodyMid = c.hookFill;
+  const bandColor = isWhite ? "#64748b" : (isBlack ? "#e2e8f0" : "rgba(255,255,255,0.92)");
+  const bandAccent = isWhite ? "#93c5fd" : (isBlack ? "#fbbf24" : c.fishAccent);
+
+  return `<svg class="hook-svg" viewBox="0 0 110 176" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+    <defs>
+      <radialGradient id="${uid}-ball" cx="35%" cy="28%" r="72%">
+        <stop offset="0%" stop-color="${topHighlight}" stop-opacity="0.88"/>
+        <stop offset="28%" stop-color="${bodyMid}"/>
+        <stop offset="86%" stop-color="${bodyMid}"/>
+        <stop offset="100%" stop-color="${bodyLow}"/>
+      </radialGradient>
+      <linearGradient id="${uid}-metal" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f8fafc"/>
+        <stop offset="45%" stop-color="#cbd5e1"/>
+        <stop offset="100%" stop-color="#64748b"/>
+      </linearGradient>
+      <linearGradient id="${uid}-gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff3b0"/>
+        <stop offset="50%" stop-color="#f5b82e"/>
+        <stop offset="100%" stop-color="#b87308"/>
+      </linearGradient>
+      <clipPath id="${uid}-clip">
+        <circle cx="55" cy="58" r="39"/>
+      </clipPath>
+    </defs>
+
+    <!-- Top golden eyelet -->
+    <circle cx="55" cy="11" r="8.5" fill="none" stroke="url(#${uid}-gold)" stroke-width="5"/>
+    <rect x="48" y="15" width="14" height="8" rx="3" fill="url(#${uid}-gold)"/>
+
+    <!-- Glossy 3D float/bobber -->
+    <circle cx="55" cy="58" r="41" fill="${rimStroke}"/>
+    <g clip-path="url(#${uid}-clip)">
+      <circle cx="55" cy="58" r="39" fill="url(#${uid}-ball)"/>
+      <path d="M10 60 Q55 72 100 60 L100 72 Q55 84 10 72 Z" fill="${bandColor}" opacity="0.9"/>
+      <path d="M10 72 Q55 84 100 72 L100 77 Q55 89 10 77 Z" fill="${bandAccent}" opacity="0.72"/>
+      <ellipse cx="38" cy="36" rx="14" ry="8" transform="rotate(-32 38 36)" fill="#ffffff" opacity="${isWhite ? "0.6" : "0.52"}"/>
+      <circle cx="29" cy="48" r="3.5" fill="#ffffff" opacity="0.58"/>
+    </g>
+    <circle cx="55" cy="58" r="39" fill="none" stroke="${rimStroke}" stroke-width="2.5" opacity="0.85"/>
+
+    <!-- Swivel collar -->
+    <rect x="46" y="96" width="18" height="10" rx="4" fill="url(#${uid}-gold)"/>
+    <circle cx="55" cy="110" r="6" fill="none" stroke="url(#${uid}-metal)" stroke-width="4"/>
+
+    <!-- Polished metallic J-hook with safe glowing pearl tip -->
+    <path d="M55 113 L55 144 C55 162 79 162 79 144 L79 138" fill="none" stroke="#475569" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.28"/>
+    <path d="M55 112 L55 143 C55 161 78 161 78 143 L78 137" fill="none" stroke="url(#${uid}-metal)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M53.5 115 L53.5 142 C53.5 156 71 157 74 146" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="78" cy="135" r="5.6" fill="#fffdf5" stroke="#f5b82e" stroke-width="2.2"/>
+    <circle cx="76.5" cy="133.5" r="1.8" fill="#ffffff"/>
+  </svg>`;
 }
 
 function fishSlots(count) {
   if (count === 4) {
     return [
-      { x: 26, y: 42 }, { x: 70, y: 54 },
-      { x: 30, y: 69 }, { x: 68, y: 80 }
+      { x: 26, y: 49 }, { x: 72, y: 57 },
+      { x: 30, y: 69 }, { x: 70, y: 78 }
     ];
   }
   if (count === 5) {
     return [
-      { x: 24, y: 41 }, { x: 74, y: 48 },
-      { x: 46, y: 60 }, { x: 26, y: 74 },
-      { x: 72, y: 80 }
+      { x: 24, y: 48 }, { x: 75, y: 52 },
+      { x: 49, y: 61 }, { x: 26, y: 72 },
+      { x: 73, y: 78 }
     ];
   }
   return [
-    { x: 22, y: 40 }, { x: 76, y: 43 },
-    { x: 48, y: 55 }, { x: 24, y: 69 },
-    { x: 74, y: 72 }, { x: 49, y: 81 }
+    { x: 22, y: 47 }, { x: 77, y: 49 },
+    { x: 49, y: 58 }, { x: 24, y: 69 },
+    { x: 75, y: 72 }, { x: 50, y: 79 }
   ];
 }
 
@@ -366,16 +540,16 @@ function buildRound() {
   const slots = shuffle(fishSlots(count));
 
   game.style.setProperty("--hook-count", String(count));
+  syncHookMetricVars();
 
   hooksContainer.innerHTML = hookOrder.map((colorId, i) => {
     const c = COLOR_CATALOG[colorId];
-    return `<button class="hook" type="button" data-color="${colorId}" data-word="${colorId}" style="--hook-x:${xs[i]}%; --hook-fill:${c.hookFill};" aria-label="${colorId} hook">
+    return `<button class="hook" type="button" data-color="${colorId}" data-word="${colorId}" data-hook-x="${xs[i]}" style="--hook-x:${xs[i]}%; --hook-fill:${c.hookFill};" aria-label="${colorId} hook">
       <span class="cord"></span>
       <span class="hook-head">
-        <span class="ring"></span>
-        <span class="j-hook"></span>
+        ${buildHookSvg(colorId, c)}
+        <span class="hook-tip"></span>
       </span>
-      <span class="hook-tip"></span>
     </button>`;
   }).join("");
 
@@ -390,7 +564,7 @@ function buildRound() {
   // Bonus Rainbow Star Fish from Level 2+
   bonusCaught = false;
   if (level >= 2) {
-    fishHtml.push(`<article class="fish fish-rainbow shape-rainbow" data-color="rainbow" data-bonus="true" style="--x:50%; --y:49%; --fish:#ff8cc6; --fish-dark:#7b35d8; --fish-accent:#ffe14d; --scale:0.96;" aria-label="rainbow bonus fish">
+    fishHtml.push(`<article class="fish fish-rainbow shape-rainbow" data-color="rainbow" data-bonus="true" style="--x:50%; --y:55%; --fish:#ff8cc6; --fish-dark:#7b35d8; --fish-accent:#ffe14d; --scale:0.98;" aria-label="rainbow bonus fish">
       <span class="fish-bubbles"><i></i><i></i><i></i></span>
       <span class="crown" aria-hidden="true"></span>
       <span class="tail"></span>
@@ -412,9 +586,13 @@ function buildRound() {
 
   hooks.forEach(hook => {
     setPull(hook, 0, 0);
-    hook.addEventListener("pointerdown", onPointerDown);
-    hook.addEventListener("touchstart", onTouchStart, { passive: false });
-    hook.addEventListener("mousedown", onMouseDown);
+    const grab = hook.querySelector(".hook-head") || hook;
+    if (window.PointerEvent) {
+      grab.addEventListener("pointerdown", onPointerDown);
+    } else {
+      grab.addEventListener("touchstart", onTouchStart, { passive: false });
+      grab.addEventListener("mousedown", onMouseDown);
+    }
   });
 
   setupFishSwim();
@@ -438,7 +616,7 @@ function updateLevel() {
 }
 
 function levelSpeedMultiplier() {
-  return 1 + Math.min(level - 1, 8) * 0.1;
+  return 1 + Math.min(level - 1, 8) * 0.06;
 }
 
 function completeRoundIfReady() {
@@ -446,8 +624,11 @@ function completeRoundIfReady() {
   roundCompleteHandled = true;
   const newSticker = unlockNextSticker();
   const prevLevel = level;
-  level = Math.min(level + 1, 9);
+  clearedLevels.add(prevLevel);
+  level = Math.min(level + 1, MAX_LEVEL);
+  saveProgress();
   updateLevel();
+  renderLevelGrid();
   if (!userPickedTheme) {
     applyTheme(OCEAN_THEMES[(level - 1) % OCEAN_THEMES.length]);
   }
@@ -455,6 +636,13 @@ function completeRoundIfReady() {
   burstConfetti();
   showCelebrateBanner(prevLevel, newSticker);
   return true;
+}
+
+function syncHookMetricVars() {
+  const { ringTop, ringSize, tipOffset } = getHookMetrics();
+  game.style.setProperty("--ring-top", `${ringTop.toFixed(2)}px`);
+  game.style.setProperty("--ring-size", `${ringSize.toFixed(2)}px`);
+  game.style.setProperty("--tip-offset", `${tipOffset.toFixed(2)}px`);
 }
 
 function showCelebrateBanner(clearedLevel, newSticker) {
@@ -466,7 +654,13 @@ function showCelebrateBanner(clearedLevel, newSticker) {
   celebrateBanner.hidden = false;
   celebrateTimer = window.setTimeout(() => {
     celebrateBanner.hidden = true;
-  }, 1650);
+  }, 1500);
+}
+
+function hideCelebrateBanner() {
+  clearTimeout(celebrateTimer);
+  celebrateTimer = 0;
+  if (celebrateBanner) celebrateBanner.hidden = true;
 }
 
 function burstConfetti() {
@@ -490,8 +684,10 @@ function burstConfetti() {
 
 function setWordPack(pack) {
   if (!wordPacks[pack] || pack === currentPack) return;
+  cancelDrag(false);
+  hideCelebrateBanner();
   currentPack = pack;
-  level = 1;
+  // Preserve current level when switching word packs so kids stay on their chosen stage!
   colorQueue = [];
   roundCompleteHandled = false;
   recentWords.length = 0;
@@ -516,14 +712,69 @@ function dragValue(hook) {
   return Number(hook.dataset.dragX || 0);
 }
 
+function cancelHookReturn(hook) {
+  const t = hookReturnTimers.get(hook);
+  if (t) {
+    clearTimeout(t);
+    hookReturnTimers.delete(hook);
+  }
+  const raf = hookReturnRafs.get(hook);
+  if (raf) {
+    cancelAnimationFrame(raf);
+    hookReturnRafs.delete(hook);
+  }
+}
+
+function animateHookReturn(hook) {
+  cancelHookReturn(hook);
+  const startP = pullValue(hook);
+  const startX = dragValue(hook);
+  if (Math.abs(startP) < 0.5 && Math.abs(startX) < 0.5) {
+    setPull(hook, 0, 0, false);
+    return;
+  }
+  const t0 = performance.now();
+  const dur = 320;
+  const step = (now) => {
+    if (activeHook === hook || !hook.isConnected) {
+      hookReturnRafs.delete(hook);
+      return;
+    }
+    const p = clamp((now - t0) / dur, 0, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    setPull(hook, startP * (1 - eased), startX * (1 - eased), false);
+    if (p < 1) {
+      hookReturnRafs.set(hook, requestAnimationFrame(step));
+    } else {
+      hookReturnRafs.delete(hook);
+    }
+  };
+  hookReturnRafs.set(hook, requestAnimationFrame(step));
+}
+
 function setPull(hook, value, dragX = dragValue(hook), returning = false) {
-  const maxPull = Math.max(160, game.clientHeight - 170);
-  const maxDrag = Math.max(140, game.clientWidth * 0.44);
-  const pull = clamp(value, 0, maxPull);
-  const x = clamp(dragX, -maxDrag, maxDrag);
-  const baseLine = pull + Math.min(120, Math.max(82, game.clientWidth * 0.08));
-  const cordLength = Math.hypot(x, baseLine);
-  const angle = Math.atan2(x, baseLine) * 180 / Math.PI;
+  if (returning) {
+    animateHookReturn(hook);
+    return;
+  }
+  const { ringTop, eyeletOffsetY, tipRestY } = getHookMetrics();
+  const hookXPct = Number(hook.dataset.hookX || percentValue(hook, "--hook-x", 50));
+  const anchorX = (game.clientWidth * hookXPct) / 100;
+  const edgePad = 24;
+
+  // Per-hook horizontal bounds so EVERY hook can sweep across the entire ocean
+  const minDragX = edgePad - anchorX;
+  const maxDragX = (game.clientWidth - edgePad) - anchorX;
+
+  const minPull = -Math.min(20, ringTop * 0.25);
+  const maxPull = Math.max(200, game.clientHeight - tipRestY - 26);
+
+  const pull = clamp(value, minPull, maxPull);
+  const x = clamp(dragX, minDragX, maxDragX);
+
+  const eyeletY = Math.max(11, pull + ringTop + eyeletOffsetY);
+  const cordLength = Math.hypot(x, eyeletY);
+  const angle = (Math.atan2(x, eyeletY) * 180) / Math.PI;
 
   hook.dataset.pull = String(pull);
   hook.dataset.dragX = String(x);
@@ -531,7 +782,7 @@ function setPull(hook, value, dragX = dragValue(hook), returning = false) {
   hook.style.setProperty("--drag-x", `${x}px`);
   hook.style.setProperty("--cord-length", `${cordLength}px`);
   hook.style.setProperty("--cord-angle", `${-angle}deg`);
-  hook.classList.toggle("returning", returning);
+  hook.classList.remove("returning");
 }
 
 function rectCenter(rect) {
@@ -548,50 +799,81 @@ function tipPosition(hook) {
 
 function nearestFish(hook) {
   const tip = tipPosition(hook);
-  let best = null;
+  const hookColor = hook.dataset.color;
+  let bestMatch = null;
+  let bestWrong = null;
 
   for (const target of fish) {
     const color = target.dataset.color;
     const isBonus = target.dataset.bonus === "true";
     if (isBonus && bonusCaught) continue;
     if (!isBonus && caught.has(color)) continue;
+
     const rect = target.getBoundingClientRect();
     const center = rectCenter(rect);
-    const radius = Math.max(rect.width, rect.height) * 0.56;
     const d = distance(tip, center);
-    const withinBox = tip.x >= rect.left - 24 && tip.x <= rect.right + 24 && tip.y >= rect.top - 26 && tip.y <= rect.bottom + 26;
-    if ((d <= radius || withinBox) && (!best || d < best.distance)) {
-      best = { target, distance: d };
+    const isMatch = isBonus || color === hookColor;
+
+    if (isMatch) {
+      const radius = Math.max(rect.width, rect.height) * 0.85;
+      const withinBox = tip.x >= rect.left - 48 && tip.x <= rect.right + 48 &&
+        tip.y >= rect.top - 44 && tip.y <= rect.bottom + 44;
+      if ((d <= radius || withinBox) && (!bestMatch || d < bestMatch.distance)) {
+        bestMatch = { target, distance: d };
+      }
+    } else {
+      const tightBox = tip.x >= rect.left - 12 && tip.x <= rect.right + 12 &&
+        tip.y >= rect.top - 12 && tip.y <= rect.bottom + 12;
+      if (tightBox && (!bestWrong || d < bestWrong.distance)) {
+        bestWrong = { target, distance: d };
+      }
     }
   }
-  return best && best.target;
+  return (bestMatch && bestMatch.target) || (bestWrong && bestWrong.target) || null;
+}
+
+function clearAutoBite() {
+  clearTimeout(autoBiteTimer);
+  autoBiteTimer = 0;
+  autoBiteTarget = null;
+  autoBiteGeneration = 0;
 }
 
 function clearTargetHighlights() {
   fish.forEach(el => el.classList.remove("target-match", "target-wrong"));
+  hooks.forEach(el => el.classList.remove("locked"));
+  matchedFishEl = null;
+}
+
+function fishReachBox() {
+  const { tipRestY } = getHookMetrics();
+  const minX = Math.max(66, game.clientWidth * 0.09);
+  const maxX = Math.max(minX + 40, game.clientWidth - minX);
+  const minY = clamp(Math.max(tipRestY + 32, game.clientHeight * 0.36), 120, Math.max(120, game.clientHeight - 160));
+  const maxY = Math.max(minY + 40, Math.min(game.clientHeight - 108, game.clientHeight * 0.84));
+  return { minX, maxX, minY, maxY };
 }
 
 function fishHome(state) {
+  const box = fishReachBox();
   return {
-    x: game.clientWidth * state.homeXPct / 100,
-    y: game.clientHeight * state.homeYPct / 100
+    x: clamp((game.clientWidth * state.homeXPct) / 100, box.minX, box.maxX),
+    y: clamp((game.clientHeight * state.homeYPct) / 100, box.minY, box.maxY)
   };
 }
 
 function fishSwimBounds(state) {
+  const box = fishReachBox();
   const home = fishHome(state);
-  const margin = Math.max(46, game.clientWidth * 0.06);
-  const waterTop = Math.max(195, game.clientHeight * 0.3);
-  const waterBottom = game.clientHeight * 0.86;
-  const levelRange = 1 + Math.min(level - 1, 6) * 0.04;
-  const radiusX = clamp(game.clientWidth * 0.14 * levelRange, 48, 190);
-  const radiusY = clamp(game.clientHeight * 0.065 * levelRange, 28, 86);
+  const levelRange = 1 + Math.min(level - 1, 6) * 0.03;
+  const radiusX = clamp(game.clientWidth * 0.14 * levelRange, 42, 180);
+  const radiusY = clamp(game.clientHeight * 0.06 * levelRange, 22, 74);
 
   return {
-    minX: -Math.min(radiusX, Math.max(0, home.x - margin)),
-    maxX: Math.min(radiusX, Math.max(0, game.clientWidth - margin - home.x)),
-    minY: -Math.min(radiusY, Math.max(0, home.y - waterTop)),
-    maxY: Math.min(radiusY, Math.max(0, waterBottom - home.y))
+    minX: -Math.min(radiusX, Math.max(0, home.x - box.minX)),
+    maxX: Math.min(radiusX, Math.max(0, box.maxX - home.x)),
+    minY: -Math.min(radiusY, Math.max(0, home.y - box.minY)),
+    maxY: Math.min(radiusY, Math.max(0, box.maxY - home.y))
   };
 }
 
@@ -602,8 +884,9 @@ function pickFishTarget(state, now = performance.now()) {
   state.targetX = randomBetween(bounds.minX, bounds.maxX);
   state.targetY = randomBetween(bounds.minY, bounds.maxY);
   state.startedAt = now;
-  state.duration = randomBetween(4200, 7600) / levelSpeedMultiplier();
-  state.nextAt = state.startedAt + state.duration + randomBetween(240, 820);
+  state.duration = randomBetween(5600, 9200) / levelSpeedMultiplier();
+  state.elapsed = 0;
+  state.pauseUntil = 0;
 
   const deltaX = state.targetX - state.startX;
   if (Math.abs(deltaX) > 8) {
@@ -612,9 +895,15 @@ function pickFishTarget(state, now = performance.now()) {
 }
 
 function applyFishState(state, now = performance.now()) {
-  const bob = Math.sin((now + state.phase) / 520) * state.bobAmount;
-  state.element.style.setProperty("--swim-x", `${state.x}px`);
-  state.element.style.setProperty("--swim-y", `${state.y}px`);
+  const bob = Math.sin((now + state.phase) / 560) * state.bobAmount;
+  const box = fishReachBox();
+  const home = fishHome(state);
+  const rawHomeX = (game.clientWidth * state.homeXPct) / 100;
+  const rawHomeY = (game.clientHeight * state.homeYPct) / 100;
+  const offsetX = (home.x - rawHomeX) + state.x;
+  const offsetY = (home.y - rawHomeY) + state.y;
+  state.element.style.setProperty("--swim-x", `${clamp(offsetX, box.minX - rawHomeX, box.maxX - rawHomeX)}px`);
+  state.element.style.setProperty("--swim-y", `${clamp(offsetY, box.minY - rawHomeY, box.maxY - rawHomeY)}px`);
   state.element.style.setProperty("--bob", `${bob}px`);
   state.element.style.setProperty("--face", String(state.face));
 }
@@ -628,38 +917,58 @@ function resetFishState(state, now = performance.now()) {
   state.targetY = 0;
   state.startedAt = now;
   state.duration = 1;
-  state.nextAt = now;
+  state.elapsed = 0;
+  state.pauseUntil = now + randomBetween(180, 680);
   state.face = 1;
   applyFishState(state, now);
-  pickFishTarget(state, now + randomBetween(100, 700));
+  pickFishTarget(state, now);
 }
 
 function updateFishSwim(now = performance.now()) {
+  const dt = clamp(now - lastFrameTime, 0, 80);
+  lastFrameTime = now;
+
   for (const state of fishStates) {
     if (state.isBonus ? bonusCaught : caught.has(state.color)) continue;
-    if (now >= state.nextAt) pickFishTarget(state, now);
 
-    const progress = clamp((now - state.startedAt) / state.duration, 0, 1);
-    const eased = easeInOut(progress);
-    state.x = state.startX + (state.targetX - state.startX) * eased;
-    state.y = state.startY + (state.targetY - state.startY) * eased;
+    // Slow matched fish happily down to 0.12x so it waits for the hook!
+    const speedFactor = matchedFishEl === state.element ? 0.12 : 1;
+    if (state.pauseUntil > 0) {
+      state.pauseUntil -= dt * speedFactor;
+      if (state.pauseUntil <= 0) pickFishTarget(state, now);
+    } else {
+      state.elapsed += dt * speedFactor;
+      const progress = clamp(state.elapsed / state.duration, 0, 1);
+      const eased = easeInOut(progress);
+      state.x = state.startX + (state.targetX - state.startX) * eased;
+      state.y = state.startY + (state.targetY - state.startY) * eased;
+      if (progress >= 1) {
+        state.pauseUntil = randomBetween(360, 1100);
+      }
+    }
     applyFishState(state, now);
   }
   requestAnimationFrame(updateFishSwim);
 }
 
 function setupFishSwim() {
+  const box = fishReachBox();
   fishStates.length = 0;
   fish.forEach((element, index) => {
     const color = element.dataset.color;
     const isBonus = element.dataset.bonus === "true";
     const meta = COLOR_CATALOG[color];
+    const rawYPct = percentValue(element, "--y", 60);
+    const clampedY = clamp((game.clientHeight * rawYPct) / 100, box.minY, box.maxY);
+    const clampedYPct = game.clientHeight > 0 ? (clampedY / game.clientHeight) * 100 : rawYPct;
+    element.style.setProperty("--y", `${clampedYPct.toFixed(1)}%`);
+
     const state = {
       element,
       color,
       isBonus,
       homeXPct: percentValue(element, "--x", 50),
-      homeYPct: percentValue(element, "--y", 60),
+      homeYPct: clampedYPct,
       baseDirection: meta ? meta.baseDirection : 1,
       x: 0,
       y: 0,
@@ -669,10 +978,11 @@ function setupFishSwim() {
       targetY: 0,
       startedAt: performance.now(),
       duration: 1,
-      nextAt: 0,
+      elapsed: 0,
+      pauseUntil: 0,
       face: 1,
       phase: index * 430 + Math.random() * 300,
-      bobAmount: randomBetween(2.5, 5.5)
+      bobAmount: randomBetween(2, 4.5)
     };
     fishStates.push(state);
     resetFishState(state, performance.now() + index * 160);
@@ -715,26 +1025,44 @@ function ensureAudioSession() {
   } catch {}
 }
 
+let mediaUnlockPending = false;
+
 function primeMediaEl(el, preserveSrc = false) {
   try {
     if (preserveSrc) {
       el.muted = false;
-      return;
+      return Promise.resolve(true);
     }
     el.muted = false;
     el.src = SILENT_WAV;
     const p = el.play();
-    if (p && p.then) p.then(() => { el.pause(); el.currentTime = 0; }).catch(() => {});
-  } catch {}
+    if (p && p.then) {
+      return p.then(() => {
+        el.pause();
+        el.currentTime = 0;
+        return true;
+      }).catch(() => false);
+    }
+    return Promise.resolve(true);
+  } catch {
+    return Promise.resolve(false);
+  }
 }
 
 function unlockMediaAudio() {
   ensureAudioSession();
-  if (mediaUnlocked) return;
-  mediaUnlocked = true;
-  primeMediaEl(wordAudio, false);
-  primeMediaEl(sfxAudio, false);
-  primeMediaEl(bgmAudio, true);
+  if (mediaUnlocked || mediaUnlockPending) return;
+  mediaUnlockPending = true;
+  Promise.all([
+    primeMediaEl(wordAudio, false),
+    primeMediaEl(sfxAudio, false),
+    primeMediaEl(bgmAudio, true)
+  ]).then(results => {
+    mediaUnlockPending = false;
+    if (results.every(Boolean)) mediaUnlocked = true;
+  }).catch(() => {
+    mediaUnlockPending = false;
+  });
 }
 
 function playSfx(name) {
@@ -753,9 +1081,12 @@ function primeVoices() {
   window.speechSynthesis.getVoices();
 }
 
-function speakFallback(word) {
-  if (!word || !("speechSynthesis" in window)) return;
+function speakFallback(word, reqId) {
+  if (!word || !("speechSynthesis" in window) || reqId !== wordRequestId) return;
+  clearTimeout(speechFallbackTimer);
+  speechFallbackTimer = 0;
   const utter = () => {
+    if (reqId !== wordRequestId) return;
     const utterance = new SpeechSynthesisUtterance(word);
     utterance.lang = "en-US";
     utterance.rate = 0.82;
@@ -770,7 +1101,10 @@ function speakFallback(word) {
   try {
     if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
       window.speechSynthesis.cancel();
-      window.setTimeout(utter, 60);
+      speechFallbackTimer = window.setTimeout(() => {
+        speechFallbackTimer = 0;
+        utter();
+      }, 60);
     } else {
       utter();
     }
@@ -783,15 +1117,24 @@ function speak(word) {
   lastWord = target;
   ensureAudioSession();
   clearTimeout(wordPlayTimer);
+  clearTimeout(speechFallbackTimer);
+  speechFallbackTimer = 0;
+  const reqId = ++wordRequestId;
+  let fallbackTriggered = false;
+  const runFallback = () => {
+    if (reqId !== wordRequestId || fallbackTriggered) return;
+    fallbackTriggered = true;
+    speakFallback(target, reqId);
+  };
   try {
-    wordAudio.onerror = () => speakFallback(target);
+    wordAudio.onerror = runFallback;
     wordAudio.src = `./assets/audio/words/${encodeURIComponent(target)}.mp3`;
     wordAudio.muted = false;
     wordAudio.currentTime = 0;
     const p = wordAudio.play();
-    if (p && p.catch) p.catch(() => speakFallback(target));
+    if (p && p.catch) p.catch(runFallback);
   } catch {
-    speakFallback(target);
+    runFallback();
   }
 }
 
@@ -1019,23 +1362,25 @@ function createWordIcon(word, theme, colorId) {
 }
 
 function createWordImage(word, colorId) {
-  const meta = colorId === "rainbow" ? RAINBOW_META : (COLOR_CATALOG[colorId] || COLOR_CATALOG.yellow);
+  // When the word itself is a color name, use that color's own theme for educational clarity!
+  const effectiveColorId = (word === "rainbow" || colorWords.includes(word)) ? word : colorId;
+  const meta = effectiveColorId === "rainbow" ? RAINBOW_META : (COLOR_CATALOG[effectiveColorId] || COLOR_CATALOG.yellow);
   const theme = meta.theme;
   const title = word.toUpperCase();
   const fontSize = title.length > 9 ? 60 : title.length > 7 ? 74 : title.length > 5 ? 90 : 108;
-  const icon = createWordIcon(word, theme, colorId);
+  const icon = createWordIcon(word, theme, effectiveColorId);
   const pillText = `${meta.label} · ${meta.zh}`;
-  const pillBg = colorId === "white" ? "#e2e8f0" : (colorId === "rainbow" ? "#a949ef" : meta.theme.accent);
-  const pillInk = colorId === "white" ? "#334155" : "#fff";
+  const pillBg = effectiveColorId === "white" ? "#e2e8f0" : (effectiveColorId === "rainbow" ? "#a949ef" : meta.theme.accent);
+  const pillInk = effectiveColorId === "white" ? "#334155" : "#fff";
   const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 320" role="img" aria-label="${word}">
   <defs>
-    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+    <linearGradient id="word-bg" x1="0" x2="1" y1="0" y2="1">
       <stop offset="0" stop-color="${theme.bg1}"/>
       <stop offset="1" stop-color="${theme.bg2}"/>
     </linearGradient>
   </defs>
-  <rect width="740" height="320" rx="44" fill="url(#bg)"/>
+  <rect width="740" height="320" rx="44" fill="url(#word-bg)"/>
   <rect x="498" y="28" width="210" height="44" rx="22" fill="${pillBg}"/>
   <text x="603" y="57" text-anchor="middle" font-family="Arial Rounded MT Bold, PingFang SC, sans-serif" font-size="21" font-weight="900" fill="${pillInk}">${pillText}</text>
   ${icon}
@@ -1044,67 +1389,140 @@ function createWordImage(word, colorId) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-function updateScore() {
+function updateScore(newlyCaughtColor = null) {
   dots.forEach((dot, index) => {
     const colorId = activeColors[index];
-    dot.classList.toggle("done", Boolean(colorId && caught.has(colorId)));
+    const isDone = Boolean(colorId && caught.has(colorId));
+    dot.classList.toggle("done", isDone);
+    if (newlyCaughtColor && colorId === newlyCaughtColor) {
+      dot.classList.remove("pop");
+      void dot.offsetWidth;
+      dot.classList.add("pop");
+    }
   });
 }
 
 function showWord(word, colorId, isBonus = false) {
   clearTimeout(hideWordTimer);
   clearTimeout(resetTimer);
-  lastWord = word;
-  lastVoiceColor = colorId;
-  wordPanel.hidden = false;
-  wordImage.src = createWordImage(word, colorId);
-  wordImage.alt = word;
-  wordPanel.dataset.color = colorId;
-  requestAnimationFrame(() => wordPanel.classList.add("show"));
+  clearTimeout(wordDelayTimer);
   clearTimeout(wordPlayTimer);
-  wordPlayTimer = window.setTimeout(() => speak(word), 160);
+  if (wordShowRaf) { cancelAnimationFrame(wordShowRaf); wordShowRaf = 0; }
 
-  const isDone = !isBonus && caught.size >= activeColors.length;
-  hideWordTimer = window.setTimeout(() => {
-    hideWord();
-    if (isDone) {
-      completeRoundIfReady();
-      resetTimer = window.setTimeout(resetRound, 1550);
-    }
-  }, isDone ? 2400 : 2300);
+  const gen = roundGeneration;
+  const effectiveColorId = (word === "rainbow" || colorWords.includes(word)) ? word : colorId;
+  const meta = effectiveColorId === "rainbow" ? RAINBOW_META : (COLOR_CATALOG[effectiveColorId] || COLOR_CATALOG.yellow);
+  lastWord = word;
+  lastVoiceColor = effectiveColorId;
+
+  // Delay card pop slightly so kids savor splash rings, sparkles & callout first!
+  wordDelayTimer = window.setTimeout(() => {
+    wordDelayTimer = 0;
+    if (gen !== roundGeneration) return;
+    wordPanel.hidden = false;
+    wordPanel.style.setProperty("--card-glow", meta.theme.accent);
+    wordImage.src = createWordImage(word, effectiveColorId);
+    wordImage.alt = word;
+    wordPanel.dataset.color = effectiveColorId;
+    wordShowRaf = requestAnimationFrame(() => {
+      wordShowRaf = 0;
+      if (gen === roundGeneration) wordPanel.classList.add("show");
+    });
+    wordPlayTimer = window.setTimeout(() => {
+      if (gen === roundGeneration) speak(word);
+    }, 100);
+
+    const isDone = !isBonus && caught.size >= activeColors.length;
+    hideWordTimer = window.setTimeout(() => {
+      if (gen !== roundGeneration) return;
+      hideWord();
+      if (isDone) {
+        completeRoundIfReady();
+        clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => {
+          if (gen === roundGeneration) resetRound();
+        }, 1550);
+      }
+    }, isDone ? 2250 : 2150);
+  }, 420);
 }
 
 function hideWord() {
   clearTimeout(hideWordTimer);
+  clearTimeout(wordDelayTimer);
+  clearTimeout(wordPlayTimer);
+  clearTimeout(speechFallbackTimer);
+  wordDelayTimer = 0;
+  wordPlayTimer = 0;
+  speechFallbackTimer = 0;
+  wordRequestId++;
+  if (wordShowRaf) { cancelAnimationFrame(wordShowRaf); wordShowRaf = 0; }
   wordPanel.classList.remove("show");
   window.setTimeout(() => {
     if (!wordPanel.classList.contains("show")) wordPanel.hidden = true;
   }, 190);
 }
 
-function sparkleAt(element, colorId) {
+const CATCH_CALLOUTS = ["✨ 钓到啦!", "⭐ 太棒啦!", "🎉 好厉害!"];
+
+function spawnCatchFeedback(element, colorId, isBonus = false) {
   const rect = element.getBoundingClientRect();
   const center = rectCenter(rect);
-  const palette = colorId === "rainbow"
+  const palette = isBonus || colorId === "rainbow"
     ? RAINBOW_META.sparkle
     : (COLOR_CATALOG[colorId]?.sparkle || ["#fff"]);
+  const ringColor = isBonus ? "#ffe14d" : (COLOR_CATALOG[colorId]?.fish || "#fff");
 
-  for (let i = 0; i < 16; i += 1) {
+  // 2 expanding concentric water splash rings
+  for (let r = 0; r < 2; r += 1) {
+    const ring = document.createElement("span");
+    ring.className = r === 0 ? "splash-ring" : "splash-ring ring-2";
+    ring.style.left = `${center.x}px`;
+    ring.style.top = `${center.y}px`;
+    ring.style.setProperty("--ring-color", ringColor);
+    sparkLayer.appendChild(ring);
+    ring.addEventListener("animationend", () => ring.remove(), { once: true });
+  }
+
+  // 24 mixed star & bubble sparkles
+  for (let i = 0; i < 24; i += 1) {
     const spark = document.createElement("span");
-    spark.className = "spark";
+    const isStar = i % 2 === 0;
+    spark.className = isStar ? "spark star-spark" : "spark";
     spark.style.left = `${center.x}px`;
     spark.style.top = `${center.y}px`;
     spark.style.background = palette[i % palette.length];
-    spark.style.setProperty("--dx", `${Math.cos(i * 0.78) * (52 + i * 2.5)}px`);
-    spark.style.setProperty("--dy", `${Math.sin(i * 0.78) * (40 + i * 2)}px`);
+    const angle = (Math.PI * 2 * i) / 24 + randomBetween(-0.12, 0.12);
+    const dist = isStar ? randomBetween(56, 126) : randomBetween(38, 96);
+    spark.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+    spark.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
     sparkLayer.appendChild(spark);
     spark.addEventListener("animationend", () => spark.remove(), { once: true });
   }
+
+  // Bold floating catch toast
+  const toast = document.createElement("div");
+  toast.className = isBonus ? "catch-callout bonus" : "catch-callout";
+  toast.style.left = `${clamp(center.x, 90, Math.max(90, game.clientWidth - 90))}px`;
+  toast.style.top = `${clamp(center.y - 26, 70, Math.max(70, game.clientHeight - 120))}px`;
+  toast.style.setProperty("--callout-color", isBonus ? "#d946ef" : (COLOR_CATALOG[colorId]?.theme.accent || "#ff8426"));
+  toast.textContent = isBonus ? "🌈 彩虹鱼!" : CATCH_CALLOUTS[Math.floor(Math.random() * CATCH_CALLOUTS.length)];
+  sparkLayer.appendChild(toast);
+  toast.addEventListener("animationend", () => toast.remove(), { once: true });
 }
 
 function resetRound() {
+  roundGeneration++;
   clearTimeout(resetTimer);
-  clearTargetHighlights();
+  clearTimeout(wordDelayTimer);
+  clearTimeout(wordPlayTimer);
+  clearTimeout(hideWordTimer);
+  hideCelebrateBanner();
+  cancelDrag(false);
+  hookReturnTimers.forEach(t => clearTimeout(t));
+  hookReturnTimers.clear();
+  hookReturnRafs.forEach(raf => cancelAnimationFrame(raf));
+  hookReturnRafs.clear();
   roundCompleteHandled = false;
   caught.clear();
   bonusCaught = false;
@@ -1112,38 +1530,43 @@ function resetRound() {
   buildRound();
 }
 
+function scheduleHookReturn(hook, delayMs) {
+  cancelHookReturn(hook);
+  const gId = hookGestureIds.get(hook) || 0;
+  const t = window.setTimeout(() => {
+    hookReturnTimers.delete(hook);
+    if ((hookGestureIds.get(hook) || 0) !== gId || activeHook === hook || !hook.isConnected) return;
+    hook.classList.remove("success");
+    animateHookReturn(hook);
+  }, delayMs);
+  hookReturnTimers.set(hook, t);
+}
+
 function markSuccess(hook, target) {
   const isBonus = target.dataset.bonus === "true";
   const color = target.dataset.color;
   const word = pickWordForColor(color);
 
+  clearAutoBite();
   if (isBonus) {
     bonusCaught = true;
     target.classList.add("caught");
     hook.classList.add("success");
-    sparkleAt(target, "rainbow");
+    spawnCatchFeedback(target, "rainbow", true);
     playSfx("bonus");
     showWord(word, "rainbow", true);
-    // Do NOT lock the hook — it returns ready to catch its own color!
-    window.setTimeout(() => {
-      setPull(hook, 0, 0, true);
-      hook.classList.remove("success");
-    }, 520);
+    scheduleHookReturn(hook, 520);
     return;
   }
 
   caught.add(color);
   target.classList.add("caught");
   hook.classList.add("success", "done");
-  sparkleAt(target, color);
+  spawnCatchFeedback(target, color, false);
   playSfx("catch");
-  updateScore();
+  updateScore(color);
   showWord(word, color, false);
-
-  window.setTimeout(() => {
-    setPull(hook, 0, 0, true);
-    hook.classList.remove("success");
-  }, 560);
+  scheduleHookReturn(hook, 560);
 }
 
 function markMiss(hook) {
@@ -1152,30 +1575,60 @@ function markMiss(hook) {
   window.setTimeout(() => hook.classList.remove("miss"), 320);
 }
 
-function finishDrag(hook) {
+function releaseActiveCapture() {
+  if (activeCaptureEl && activePointerId !== null) {
+    try {
+      if (activeCaptureEl.hasPointerCapture?.(activePointerId)) {
+        activeCaptureEl.releasePointerCapture(activePointerId);
+      }
+    } catch {}
+  }
+  activeCaptureEl = null;
+}
+
+function cancelDrag(returnHook = true) {
+  clearAutoBite();
   clearTargetHighlights();
-  const target = nearestFish(hook);
-  if (target && (target.dataset.bonus === "true" || target.dataset.color === hook.dataset.color)) {
+  if (!activeHook) return;
+  const hook = activeHook;
+  releaseActiveCapture();
+  activeHook = null;
+  activePointerId = null;
+  hook.classList.remove("dragging");
+  document.body.classList.remove("dragging-hook");
+  if (returnHook && hook.isConnected) animateHookReturn(hook);
+}
+
+function finishDrag(hook, forcedTarget = null) {
+  clearAutoBite();
+  clearTargetHighlights();
+  const target = forcedTarget && forcedTarget.isConnected ? forcedTarget : nearestFish(hook);
+  const validTarget = target && (target.dataset.bonus === "true" ? !bonusCaught : !caught.has(target.dataset.color));
+  if (validTarget && (target.dataset.bonus === "true" || target.dataset.color === hook.dataset.color)) {
     markSuccess(hook, target);
     return;
   }
-  if (target) markMiss(hook);
-  setPull(hook, 0, 0, true);
+  if (validTarget) markMiss(hook);
+  animateHookReturn(hook);
 }
 
-function beginDrag(hook, point, pointerId = null) {
-  if (hook.classList.contains("done")) return;
+function beginDrag(hook, point, pointerId = null, captureEl = null) {
+  if (activeHook || hook.classList.contains("done")) return;
+  cancelHookReturn(hook);
+  clearAutoBite();
+  hookGestureIds.set(hook, (hookGestureIds.get(hook) || 0) + 1);
   unlockMediaAudio();
   primeVoices();
   if (!musicOn && !musicUserMuted) startMusic();
   hideWord();
   activeHook = hook;
   activePointerId = pointerId;
+  activeCaptureEl = captureEl;
   startX = point.x;
   startY = point.y;
   startDragX = dragValue(hook);
   startPull = pullValue(hook);
-  hook.classList.remove("returning");
+  hook.classList.remove("returning", "success");
   hook.classList.add("dragging");
   document.body.classList.add("dragging-hook");
 }
@@ -1186,22 +1639,71 @@ function moveDrag(point) {
   const dy = point.y - startY;
   setPull(activeHook, startPull + dy, startDragX + dx, false);
 
+  const prevMatched = matchedFishEl;
   clearTargetHighlights();
   const near = nearestFish(activeHook);
   if (near) {
     const match = near.dataset.bonus === "true" || near.dataset.color === activeHook.dataset.color;
     near.classList.add(match ? "target-match" : "target-wrong");
+    if (match) {
+      matchedFishEl = near;
+      activeHook.classList.add("locked");
+      if (prevMatched !== near || !autoBiteTimer) {
+        clearAutoBite();
+        const hookRef = activeHook;
+        const targetRef = near;
+        const genRef = roundGeneration;
+        autoBiteTarget = targetRef;
+        autoBiteGeneration = genRef;
+        autoBiteTimer = window.setTimeout(() => {
+          const locked = autoBiteTarget;
+          const lockedGen = autoBiteGeneration;
+          autoBiteTimer = 0;
+          autoBiteTarget = null;
+          if (activeHook === hookRef && lockedGen === roundGeneration) {
+            endDrag(locked);
+          }
+        }, 180);
+      }
+      return;
+    }
   }
+  clearAutoBite();
 }
 
-function endDrag() {
+function endDrag(forcedTarget = null) {
   if (!activeHook) return;
+  // Preserve locked target BEFORE clearing highlights so early manual release never swaps targets!
+  const lockedTarget = forcedTarget || matchedFishEl;
+  clearAutoBite();
   const hook = activeHook;
+  releaseActiveCapture();
   activeHook = null;
   activePointerId = null;
   hook.classList.remove("dragging");
   document.body.classList.remove("dragging-hook");
-  finishDrag(hook);
+  finishDrag(hook, lockedTarget);
+}
+
+function pickNearestEnabledHook(clientX, clientY, fallbackHook) {
+  let best = fallbackHook;
+  let bestDist = Infinity;
+  for (const h of hooks) {
+    if (h.classList.contains("done")) continue;
+    const head = h.querySelector(".hook-head");
+    if (!head) continue;
+    const r = head.getBoundingClientRect();
+    // Ignore hooks far away vertically (e.g. a returning hook 200px below!)
+    if (clientY < r.top - 12 || clientY > r.bottom + 12) continue;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const d = Math.hypot(clientX - cx, clientY - cy);
+    if (d < bestDist) {
+      bestDist = d;
+      best = h;
+    }
+  }
+  return best;
 }
 
 function pointFromTouchEvent(event) {
@@ -1210,10 +1712,13 @@ function pointFromTouchEvent(event) {
 }
 
 function onPointerDown(event) {
-  if (event.button !== undefined && event.button !== 0) return;
-  const hook = event.currentTarget;
-  beginDrag(hook, { x: event.clientX, y: event.clientY }, event.pointerId);
-  try { hook.setPointerCapture?.(event.pointerId); } catch { activePointerId = event.pointerId; }
+  if (event.isPrimary === false || activeHook || (event.button !== undefined && event.button !== 0)) return;
+  const fallback = event.currentTarget.closest(".hook");
+  if (!fallback) return;
+  const hook = pickNearestEnabledHook(event.clientX, event.clientY, fallback);
+  const captureEl = hook.querySelector(".hook-head") || event.currentTarget;
+  beginDrag(hook, { x: event.clientX, y: event.clientY }, event.pointerId, captureEl);
+  try { captureEl.setPointerCapture?.(event.pointerId); } catch {}
   event.preventDefault();
 }
 
@@ -1227,40 +1732,54 @@ function onPointerMove(event) {
 function onPointerUp(event) {
   if (!activeHook) return;
   if (activePointerId !== null && event.pointerId !== activePointerId) return;
-  try {
-    if (event.currentTarget?.hasPointerCapture?.(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  } catch {}
   endDrag();
   event.preventDefault();
 }
 
+function onPointerCancel(event) {
+  if (!activeHook) return;
+  if (activePointerId !== null && event.pointerId !== activePointerId) return;
+  cancelDrag(true);
+}
+
 function onTouchStart(event) {
   if (activeHook || event.touches.length !== 1) return;
-  const point = pointFromTouchEvent(event);
-  if (!point) return;
-  beginDrag(event.currentTarget, point, null);
+  const touch = event.touches[0];
+  const fallback = event.currentTarget.closest(".hook");
+  if (!fallback || !touch) return;
+  const hook = pickNearestEnabledHook(touch.clientX, touch.clientY, fallback);
+  beginDrag(hook, { x: touch.clientX, y: touch.clientY }, touch.identifier, null);
   event.preventDefault();
 }
 
 function onTouchMove(event) {
   if (!activeHook) return;
-  const point = pointFromTouchEvent(event);
-  if (!point) return;
-  moveDrag(point);
+  const touch = Array.from(event.touches).find(t => t.identifier === activePointerId);
+  if (!touch) return;
+  moveDrag({ x: touch.clientX, y: touch.clientY });
   event.preventDefault();
 }
 
 function onTouchEnd(event) {
   if (!activeHook) return;
+  const match = Array.from(event.changedTouches).find(t => t.identifier === activePointerId);
+  if (!match) return;
   endDrag();
   event.preventDefault();
 }
 
+function onTouchCancel(event) {
+  if (!activeHook) return;
+  const match = Array.from(event.changedTouches).find(t => t.identifier === activePointerId);
+  if (!match) return;
+  cancelDrag(true);
+}
+
 function onMouseDown(event) {
   if (window.PointerEvent || event.button !== 0 || activeHook) return;
-  beginDrag(event.currentTarget, { x: event.clientX, y: event.clientY }, null);
+  const hook = event.currentTarget.closest(".hook");
+  if (!hook) return;
+  beginDrag(hook, { x: event.clientX, y: event.clientY }, null, null);
   event.preventDefault();
 }
 
@@ -1276,21 +1795,58 @@ function onMouseUp(event) {
   event.preventDefault();
 }
 
-window.addEventListener("pointermove", onPointerMove, { passive: false });
-window.addEventListener("pointerup", onPointerUp, { passive: false });
-window.addEventListener("pointercancel", onPointerUp, { passive: false });
-window.addEventListener("touchmove", onTouchMove, { passive: false });
-window.addEventListener("touchend", onTouchEnd, { passive: false });
-window.addEventListener("touchcancel", onTouchEnd, { passive: false });
-window.addEventListener("mousemove", onMouseMove);
-window.addEventListener("mouseup", onMouseUp);
+if (window.PointerEvent) {
+  window.addEventListener("pointermove", onPointerMove, { passive: false });
+  window.addEventListener("pointerup", onPointerUp, { passive: false });
+  window.addEventListener("pointercancel", onPointerCancel, { passive: false });
+} else {
+  window.addEventListener("touchmove", onTouchMove, { passive: false });
+  window.addEventListener("touchend", onTouchEnd, { passive: false });
+  window.addEventListener("touchcancel", onTouchCancel, { passive: false });
+  window.addEventListener("mousemove", onMouseMove);
+  window.addEventListener("mouseup", onMouseUp);
+}
 
 document.addEventListener("touchstart", () => { unlockMediaAudio(); }, { capture: true, passive: true });
 document.addEventListener("pointerdown", () => { unlockMediaAudio(); }, { capture: true, passive: true });
 
+levelButton?.addEventListener("click", () => {
+  cancelDrag(true);
+  unlockMediaAudio();
+  renderLevelGrid();
+  if (levelPanel) levelPanel.hidden = false;
+});
+closeLevelButton?.addEventListener("click", () => { if (levelPanel) levelPanel.hidden = true; });
+levelPanel?.addEventListener("click", (event) => {
+  if (event.target === levelPanel) levelPanel.hidden = true;
+});
+levelGrid?.addEventListener("click", (event) => {
+  const slot = event.target.closest(".level-slot[data-level]");
+  if (!slot) return;
+  unlockMediaAudio();
+  playSfx("bonus");
+  selectLevel(slot.dataset.level);
+});
+prevLevelBtn?.addEventListener("click", () => {
+  unlockMediaAudio();
+  playSfx("bonus");
+  selectLevel(level > 1 ? level - 1 : MAX_LEVEL);
+});
+nextLevelBtn?.addEventListener("click", () => {
+  unlockMediaAudio();
+  playSfx("bonus");
+  selectLevel(level < MAX_LEVEL ? level + 1 : 1);
+});
+jumpLastLevelBtn?.addEventListener("click", () => {
+  unlockMediaAudio();
+  playSfx("bonus");
+  selectLevel(MAX_LEVEL);
+});
+
 soundButton.addEventListener("click", () => { unlockMediaAudio(); toggleMusic(); });
-themeButton?.addEventListener("click", () => { unlockMediaAudio(); cycleTheme(); });
+themeButton?.addEventListener("click", () => { cancelDrag(true); unlockMediaAudio(); cycleTheme(); });
 albumButton?.addEventListener("click", () => {
+  cancelDrag(true);
   unlockMediaAudio();
   updateAlbumUI();
   albumPanel.hidden = false;
@@ -1315,19 +1871,38 @@ packButtons.forEach(button => {
 
 replayButton.addEventListener("click", () => { unlockMediaAudio(); speak(lastWord); });
 closeWordButton.addEventListener("click", () => {
+  const gen = roundGeneration;
   const shouldReset = caught.size >= activeColors.length;
   hideWord();
   if (shouldReset) {
     completeRoundIfReady();
-    resetTimer = window.setTimeout(resetRound, 1550);
+    clearTimeout(resetTimer);
+    resetTimer = window.setTimeout(() => {
+      if (gen === roundGeneration) resetRound();
+    }, 1550);
   }
 });
 
 window.addEventListener("resize", () => {
-  hooks.forEach(hook => setPull(hook, pullValue(hook), dragValue(hook)));
+  cancelDrag(false);
+  hooks.forEach(h => cancelHookReturn(h));
+  syncHookMetricVars();
+  const count = hooks.length;
+  if (count) {
+    const xs = hookPositions(count);
+    hooks.forEach((hook, i) => {
+      hook.dataset.hookX = String(xs[i]);
+      hook.style.setProperty("--hook-x", `${xs[i]}%`);
+      setPull(hook, 0, 0, false);
+    });
+  }
+  const box = fishReachBox();
   fishStates.forEach(state => {
+    const rawYPct = percentValue(state.element, "--y", state.homeYPct);
+    const clampedY = clamp((game.clientHeight * rawYPct) / 100, box.minY, box.maxY);
     state.homeXPct = percentValue(state.element, "--x", state.homeXPct);
-    state.homeYPct = percentValue(state.element, "--y", state.homeYPct);
+    state.homeYPct = game.clientHeight > 0 ? (clampedY / game.clientHeight) * 100 : rawYPct;
+    state.element.style.setProperty("--y", `${state.homeYPct.toFixed(1)}%`);
     resetFishState(state);
   });
 });
@@ -1340,5 +1915,6 @@ applyTheme(currentTheme);
 updateAlbumUI();
 updatePackButtons();
 updateLevel();
+renderLevelGrid();
 buildRound();
 requestAnimationFrame(updateFishSwim);
