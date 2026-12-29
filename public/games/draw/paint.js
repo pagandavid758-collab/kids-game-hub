@@ -276,6 +276,7 @@
      if(stroke.x!==x||stroke.y!==y){mark(x,y);draw();}
    }
    if(stroke.changed){
+     if(e?.type==='pointerup')window.GameSound?.play(tool==='stick'?'star':'pop');
      past.push(stroke.before);if(past.length>12)past.shift();future.length=0;dirty=true;
    }
    stroke=null;bars();remember();

@@ -3,16 +3,24 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#067ca8"><title>鲨鱼抓章鱼 · 海底大冒险</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="sea.css">
+<link rel="preload" as="image" href="portraits/octopus.webp">
+<link rel="preload" as="image" href="portraits/shark.webp">
+<style>
+#app[data-boot] .choices,#app[data-boot] #audio{visibility:hidden}
+#app[data-boot] #spot{padding:.52em 1em}
+</style>
+<script src="../game-sound.js?v=ipad4" defer></script>
+<script defer src="tide.js"></script><script defer src="reef.js?v=ipad4"></script><script defer src="app.js?v=ipad4"></script>
 </head>
 <body>
-<main id="app" data-mode="home">
+<main id="app" data-boot data-mode="home">
 <canvas id="sea" aria-hidden="true"></canvas><canvas id="cast" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
 <div id="swim" role="button" tabindex="-1" aria-label="按住上浮，松手下潜"></div>
 <nav><a class="ice" id="hub" href="../../index.html"><svg viewBox="0 0 24 24"><path d="M2 11 12 2 22 11V21H15V14H9V21H2Z"/></svg>乐园</a>
 <button class="ice circle" id="audio" aria-label="音效"></button><button id="pause" aria-label="暂停" class="ice circle"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/></svg></button></nav>
 <section id="home">
 <h1 aria-label="鲨鱼抓章鱼"><span>鲨</span><span>鱼</span><span>抓</span><span>章</span><span>鱼</span></h1>
-<div class="prompt"><b id="spot"></b><div class="choices"><button class="ice" id="choose"><svg viewBox="0 0 24 24"><path d="M2 5 8 2V19L2 22ZM10 2l5 3v17l-5-3ZM17 5l5-3v17l-5 3Z"/></svg>选关</button><button class="gold" id="go"><svg viewBox="0 0 24 24"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 14L8 22Q5 23 5 20Z"/></svg>开始游</button></div>
+<div class="prompt"><b id="spot">小章鱼正在游来…</b><div class="choices"><button class="ice" id="choose"><svg viewBox="0 0 24 24"><path d="M2 5 8 2V19L2 22ZM10 2l5 3v17l-5-3ZM17 5l5-3v17l-5 3Z"/></svg>选关</button><button class="gold" id="go"><svg viewBox="0 0 24 24"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 14L8 22Q5 23 5 20Z"/></svg>开始游</button></div>
 <p>按住上浮，松手下潜　·　游满 8 秒就能喷墨</p></div>
 </section>
 <section id="play">
@@ -23,5 +31,5 @@
 </section>
 <section id="dialog" hidden><div class="panel" id="panel"></div></section>
 </main>
-<script src="three.js"></script><script src="animals.js"></script><script src="tide.js"></script><script src="reef.js"></script><script src="app.js"></script>
+<script>setTimeout(()=>{if(document.querySelector('[data-boot]'))document.getElementById('spot').innerHTML='<a href="" style="color:white">没加载完，点这里重试</a>'},10000)</script>
 </body></html>

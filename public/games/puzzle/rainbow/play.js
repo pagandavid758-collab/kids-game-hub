@@ -24,7 +24,7 @@
       b.className='cover';
       const completed=saved[i+'-'+n]?.won, pending=saved[i+'-'+n]?.pieces?.length;
       if(completed) done++;
-      b.innerHTML='<img draggable="false" src="'+src+'" alt=""><span>'+name+'</span>'+
+      b.innerHTML='<img draggable="false" loading="'+(i?'lazy':'eager')+'" src="'+src+'" alt=""><span>'+name+'</span>'+
         (completed?'<svg class="badge" aria-label="已拼好"><use href="#star"/></svg>':'')+
         (pending?'<span class="partial">继续 '+pending+'/'+n**2+'</span>':'');
       b.onclick=()=>{returnY=window.scrollY; start(i);};
@@ -96,7 +96,7 @@
       clipped(svg,j,'tray-mask'+j);
       svgNode('path',{d:paths[j],fill:'none',stroke:'#222d50','stroke-width':2.4,'stroke-linejoin':'round'},svg);
       b.onpointerdown=ev=>begin(ev,j);
-      b.onclick=ev=>{if(ev.detail===0) pick(j);};
+      b.onclick=ev=>{if(ev.detail===0){pick(j);window.GameSound?.play('pop');}};
       $('tray').appendChild(b);
       if(placed.has(j)) showPlaced(j);
     });
@@ -135,6 +135,7 @@
     }
     if(selected===j) snap(j);
     else {
+      window.GameSound?.play('block');
       const b=piece(selected);
       b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle');
       slot(selected).classList.add('light');
@@ -144,6 +145,7 @@
   function snap(j){
     pick(-1);placed.add(j);showPlaced(j);status();
     const won=placed.size===n*n;
+    window.GameSound?.play(won?'won':'star');
     saved[key]={won:won||Boolean(saved[key]?.won),pieces:won?[]:[...placed]};save();
     if(won){
       $('base').style.opacity='1';$('guides').style.visibility='hidden';
@@ -206,7 +208,7 @@
     if(node){
       if(hit) snap(j);
       else trySlot(-1);
-    }
+    }else window.GameSound?.play('pop');
   }
   $('tray').addEventListener('pointermove',move);
   $('tray').addEventListener('pointerup',up);

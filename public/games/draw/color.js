@@ -168,6 +168,8 @@ function paint(id){
  by('askReset').hidden=true;
  remember(f);
  if(next)map[id]=next;else delete map[id];
+ const completed=!prev&&next&&Object.keys(map).length===f.shapes.length;
+ window.GameSound?.play(completed?'won':next?'pop':'button');
  refresh(next?parts[id].name+'涂成'+palette.get(next)[1]+'啦！':'这块颜色擦掉啦。');save();
 }
 by('undo').addEventListener('click',()=>{

@@ -3,26 +3,11 @@
 const $=id=>document.getElementById(id),R=Reef,{maps,friends,clamp}=Tide;
 const c=$('sea').getContext('2d',{alpha:false}),f=$('fx').getContext('2d'),app=$('app');
 let w,h,lane,unit,px,py,heroX,horizon,wide,gl,stage,cam,actors={},sprites={},particles=[],last=performance.now(),clock=0;
-let s=null,mode='home',saved={},idx=0,notice=0,art,muted=false,sound,swimmer=null,keyboard=false;
+let s=null,mode='home',saved={},idx=0,notice=0,art,swimmer=null,keyboard=false;
 const key='ocean.reef.v1';
-try{saved=JSON.parse(localStorage.getItem(key))||{};idx=maps[saved.level]?.id||0;muted=!!saved.muted}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify({...saved,level:idx,muted}))}catch{}}
-function audioIcon(){
- const path=muted?'<path d="M16 9 22 15M22 9 16 15"/>':'<path d="M16 8q4 4 0 8M19 4q8 8 0 16"/>';
- $('audio').innerHTML='<svg viewBox="0 0 26 24"><path d="M2 8H7L14 2V22L7 16H2Z"/><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">'+path+'</g></svg>';
- $('audio').setAttribute('aria-label',muted?'打开音效':'关闭音效')
-}
-function unlock(){
- if(muted)return;
- try{if(!sound)sound=new (window.AudioContext||window.webkitAudioContext)();if(sound.state==='suspended')sound.resume().catch(()=>{})}catch{}
-}
-function ping(type){
- if(muted||!sound)return;
- const [a,b,d]=({star:[780,1240,.095],spray:[408,63,.43],pop:[143,650,.13],bump:[236,85,.21],won:[328,1120,.48],lost:[450,168,.39],ready:[414,1330,.28],help:[258,985,.29],block:[370,640,.21]})[type]||[314,520,.08];
- const o=sound.createOscillator(),g=sound.createGain(),t=sound.currentTime;o.type=type==='spray'?'triangle':'sine';o.connect(g);g.connect(sound.destination);o.frequency.value=a;o.frequency.exponentialRampToValueAtTime(b,t+d);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.084,t+.013);g.gain.exponentialRampToValueAtTime(.0001,t+d);
- o.start(t);o.stop(t+d+.02)
-}
+try{saved=JSON.parse(localStorage.getItem(key))||{};idx=maps[saved.level]?.id||0}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify({...saved,level:idx}))}catch{}}
+function ping(type){window.GameSound?.play(type)}
 function switchMode(to){
  mode=to;app.dataset.mode=to;$('dialog').hidden=['home','play'].includes(to);
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
@@ -53,7 +38,7 @@ function hud(){
 function dialog(title,body,actions){
  $('panel').innerHTML='<h2>'+title+'</h2>'+body+'<div class="choices"></div>';
  for(const [text,fn,style='ice'] of actions){
-  const b=document.createElement('button');b.className=style;b.textContent=text;b.onclick=()=>{unlock();ping('button');fn()};$('panel').querySelector('.choices').append(b)
+  const b=document.createElement('button');b.className=style;b.textContent=text;b.onclick=()=>{ping('button');fn()};$('panel').querySelector('.choices').append(b)
  }
  $('panel').scrollTop=0
 }
@@ -66,7 +51,7 @@ function choose(){
   b.append(cv);b.append(document.createTextNode((m.id+1)+' · '+m.name));
   if(saved[m.id]){const stars=document.createElement('b');stars.textContent='★'.repeat(saved[m.id]);b.append(stars)}
   b.classList.toggle('selected',m.id===idx);
-  b.onclick=()=>{unlock();ping('button');start(m.id)};$('maps').append(b)
+  b.onclick=()=>{ping('button');start(m.id)};$('maps').append(b)
  }
 }
 function pause(){
@@ -109,8 +94,7 @@ function ink(){
 }
 // Secondary fingers do not dispatch a click. Trigger on press while the other hand swims.
 $('ink').onpointerdown=e=>{e.preventDefault();ink()};
-$('ink').onclick=e=>{if(e.detail===0)ink()};$('pause').onclick=pause;$('choose').onclick=()=>{unlock();ping('button');choose()};$('go').onclick=()=>{unlock();ping('button');start(idx)};
-$('audio').onclick=()=>{muted=!muted;audioIcon();unlock();ping('button');save();$('audio').blur()};
+$('ink').onclick=e=>{if(e.detail===0)ink()};$('pause').onclick=pause;$('choose').onclick=()=>{ping('button');choose()};$('go').onclick=()=>{ping('button');start(idx)};
 if(location.protocol==='file:')$('hub').style.display='none';
 window.addEventListener('keydown',e=>{
  if(e.repeat)return;
@@ -131,14 +115,45 @@ function init(){
   const key=new THREE.DirectionalLight(0xfff4dc,1.5);key.position.set(-4,6,6);stage.add(key);
   const rim=new THREE.DirectionalLight(0x7defff,1.12);rim.position.set(2,4,-5);stage.add(rim);
   for(const k of ['shark','octopus',...Object.keys(friends)]){const actor=SeaAnimal(k);stage.add(actor);actors[k]=actor}
+  resize();previous=0;$('cast').hidden=false;
   $('cast').addEventListener('webglcontextlost',e=>{e.preventDefault();backup()})
  }catch(e){backup()}
 }
-function backup(){
- gl=null;$('cast').hidden=true;
- for(const k of ['shark','octopus','dizzy',...Object.keys(friends)]){
-  const img=new Image();img.src='portraits/'+k+'.webp';sprites[k]=img
+// Neither Three.js nor the optional models can delay the first turn.
+function portrait(k){
+ if(!sprites[k]){
+  const img=new Image();sprites[k]=img;img.src='portraits/'+k+'.webp'
  }
+ return sprites[k]
+}
+function backup(){
+ gl=null;$('cast').hidden=true;previous=0;
+ portrait('shark');portrait('octopus')
+}
+function enhance(){
+ const load=(src,next)=>{
+  const js=document.createElement('script');js.src=src;js.fetchPriority='low';
+  js.onload=next;js.onerror=backup;document.head.append(js)
+ };
+ load('three.js',()=>{if(window.THREE)load('animals.js',()=>{if(window.SeaAnimal)init()})});
+
+}
+// A missing portrait should never hide the player or a helper.
+function token(k,x,y,size){
+ c.save();c.translate(x,y);c.scale(size,size);
+ c.fillStyle=k==='octopus'?'#ff634c':k==='shark'?'#3672ae':'#ffc847';
+ c.strokeStyle='#fff';c.lineWidth=.055;
+ if(k==='octopus'){
+  for(let j=-2;j<=2;j++){c.beginPath();c.ellipse(j*.26,.45,.15,.32,-.19*j,0,Math.PI*2);c.fill()}
+ }else{
+  c.beginPath();c.moveTo(-.5,0);c.lineTo(-1.27,-.48);c.lineTo(-1.27,.48);c.fill()
+ }
+ c.beginPath();c.ellipse(0,0,k==='octopus'?.73:1,.62,0,0,Math.PI*2);c.fill();c.stroke();
+ for(let i of [0,.42]){
+  c.fillStyle='#fff';c.beginPath();c.arc(i,-.07,.17,0,Math.PI*2);c.fill();
+  c.fillStyle='#17345b';c.beginPath();c.arc(i+.035,-.06,.085,0,Math.PI*2);c.fill()
+ }
+ c.restore()
 }
 function resize(){
  w=app.clientWidth;h=app.clientHeight;wide=w>h;
@@ -154,8 +169,8 @@ function animal(k,x,y,size,tilt,mood='normal'){
   const a=actors[k];a.visible=true;a.userData.swim(clock,mood);
   a.position.set(x-w/2,h/2-y,k==='octopus'?3:0);a.rotation.z=tilt;a.scale.setScalar(size);
  }else{
-  const img=sprites[k==='shark'&&mood==='inked'?'dizzy':k];
-  if(img?.naturalWidth){const d=(k==='shark'?3.6:2.32)*size;c.save();c.translate(x,y);c.rotate(-tilt);c.drawImage(img,-d/2,-d/2,d,d);c.restore()}
+  const img=portrait(k==='shark'&&mood==='inked'?'dizzy':k);
+  if(img?.naturalWidth){const d=(k==='shark'?3.6:2.32)*size;c.save();c.translate(x,y);c.rotate(-tilt);c.drawImage(img,-d/2,-d/2,d,d);c.restore()}else token(k,x,y,size)
  }
 }
 function front(){
@@ -174,6 +189,11 @@ function race(dt){
  const gap=U*(2.24+.37*(s.hearts-1)+evade*1.36+.68*stunned);
  const sx=Math.max(-U*.4,heroX-gap),sy=clamp(py-.39*U,y+(py+lane/2-y)*.22+Math.sin(4*clock)*U*.23-(s.buddy==='whale'?stunned*1.42*U:0),py+lane+.5*U);
  const kick=Math.sin(s.t*6.4);
+ // Fetch only the next helper if the 3D cast is still unavailable.
+ if(!gl){
+  if(s.charge>=5)portrait('dizzy');
+  for(const o of s.items)if(o.type==='friend'&&!o.used&&o.at-s.t<5)portrait(o.name)
+ }
  if(s.buddy==='dolphin'){
   for(let j=0;j<8;j++){
    const x=((s.t*2+j*.327)%1)*-w+w;
@@ -237,7 +257,10 @@ function loop(now){
  f.clearRect(0,0,w,h);if(gl)for(const a of Object.values(actors))a.visible=false;
  R.drawSea(c,w,h,art,clock,s?s.t:clock*.14,!s);
  if(s)race(dt);else front();
- if(gl)gl.render(stage,cam)
+ if(gl)gl.render(stage,cam);
+ if(app.hasAttribute('data-boot')){
+  app.removeAttribute('data-boot');setTimeout(enhance,80)
+ }
 }
-window.addEventListener('resize',()=>{resize();previous=0});audioIcon();init();home();resize();requestAnimationFrame(loop);
+window.addEventListener('resize',()=>{resize();previous=0});backup();home();resize();requestAnimationFrame(loop);
 })();

@@ -6,7 +6,7 @@ const games = [
   {
     id: 'ocean', title: '鲨鱼抓章鱼', tag: '8 关 · 6 位海洋伙伴',
     desc: '按住上浮，松手下潜。游满 8 秒，喷一团墨汁，把鲨鱼甩在后面！',
-    href: './games/ocean/index.html', bg: 'linear-gradient(#75efdd, #159acf 70%, #1676b6)',
+    href: './games/ocean/index.html?v=ipad4', bg: 'linear-gradient(#75efdd, #159acf 70%, #1676b6)',
     shadow: '#277dac', tagBg: '#d5f7fc', tagInk: '#005b83',
     btnBg: 'linear-gradient(#20c8d3,#088ebc)', btnShadow: '#006b98',
     svg: '<img class="shark" src="./games/ocean/portraits/shark.webp" alt=""><img class="diver" src="./games/ocean/portraits/octopus.webp" alt="">',
@@ -14,7 +14,7 @@ const games = [
   {
     id: 'puzzle', title: '自然拼图乐园', tag: '8 套 · 72 张彩色插画',
     desc: '拼花朵、恐龙和海底动物。可以点两块换位置，也能拖着彩虹拼图玩。',
-    href: './games/puzzle/index.html', bg: 'linear-gradient(135deg,#bddf57,#43be85)',
+    href: './games/puzzle/index.html?v=ipad4', bg: 'linear-gradient(135deg,#bddf57,#43be85)',
     shadow: '#31976f', tagBg: '#e8f7c9', tagInk: '#336428',
     btnBg: 'linear-gradient(#62ce64,#29ad70)', btnShadow: '#208355',
     svg: '<img class="pic a" src="./games/puzzle/plants/art/sunflower.svg" alt=""><img class="pic b" src="./games/puzzle/animals/art/panda.svg" alt="">',
@@ -22,7 +22,7 @@ const games = [
   {
     id: 'draw', title: '小鱼涂色房', tag: '20 张涂色画 · 自由画',
     desc: '给小鱼穿新衣，或去彩虹画室，用画笔和贴纸画一幅自己的画。',
-    href: './games/draw/index.html', bg: 'linear-gradient(135deg,#ffb2bc,#db7ccb)',
+    href: './games/draw/index.html?v=ipad4', bg: 'linear-gradient(135deg,#ffb2bc,#db7ccb)',
     shadow: '#b84989', tagBg: '#ffe2f4', tagInk: '#952f6c',
     btnBg: 'linear-gradient(#ff8bc5,#e54893)', btnShadow: '#b72978',
     svg: `<svg viewBox="0 0 140 130" aria-hidden="true">

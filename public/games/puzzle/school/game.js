@@ -97,12 +97,14 @@ function swap(a,b){
   [game.order[a],game.order[b]]=[game.order[b],game.order[a]];
   selected=-1;drop=-1;game.moves++;
   renderTiles();
-  if(solved(game.order))complete();else{save();announce("已交换，累计 "+game.moves+" 次")}
+  const done=solved(game.order);
+  window.GameSound?.play(done?'won':'star');
+  if(done)complete();else{save();announce("已交换，累计 "+game.moves+" 次")}
 }
 function tap(i){
   if(solved(game.order)||previewing)return;
-  if(selected===i){selected=-1;renderTiles();announce("已取消选择");return}
-  if(selected<0){selected=i;renderTiles();announce("已选中一块，请点另一块");return}
+  if(selected===i){selected=-1;window.GameSound?.play('button');renderTiles();announce("已取消选择");return}
+  if(selected<0){selected=i;window.GameSound?.play('pop');renderTiles();announce("已选中一块，请点另一块");return}
   swap(selected,i);
 }
 function tileAt(x,y){

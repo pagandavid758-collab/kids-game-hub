@@ -2,7 +2,11 @@
 (()=>{
 'use strict';
 const TAU=2*Math.PI, sin=Math.sin,cos=Math.cos;
-function buf(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
+function buf(w,h,thumb){
+ const c=document.createElement('canvas'),scale=thumb?.25:1;
+ c.width=w*scale;c.height=h*scale;
+ const ctx=c.getContext('2d');ctx.scale(scale,scale);return ctx
+}
 function oval(c,x,y,rx,ry,col,a=0){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,a,0,TAU);c.fill()}
 function poly(c,p,col){c.fillStyle=col;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()}
 function line(c,col,w,...p){c.beginPath();c.lineCap=c.lineJoin='round';c.strokeStyle=col;c.lineWidth=w;for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}
@@ -83,7 +87,7 @@ function landmark(c,id,x,y,s,p){
 function panorama(id,thumb=false){
  const p=Tide.maps[id].colors;let seed=(id+2)*5563;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- const W=1440,H=800, sky=buf(W,H),mid=buf(W,H),bed=buf(W,H);
+ const W=1440,H=800, sky=buf(W,H,thumb),mid=buf(W,H,thumb),bed=buf(W,H,thumb);
  let c=sky;
  c.fillStyle=gradient(c,-22,950,...p.slice(0,4));c.fillRect(0,0,W,H);
  const flare=c.createRadialGradient(705,-100,25,705,-100,680);flare.addColorStop(0,'#fffed2bd');flare.addColorStop(1,'#cffeff00');c.fillStyle=flare;c.fillRect(0,0,W,H);

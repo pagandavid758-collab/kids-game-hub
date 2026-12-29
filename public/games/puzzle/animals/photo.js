@@ -43,7 +43,7 @@ for(let t=0;t<tiers.length;t++){
  const cards=document.createElement('div');cards.className='cards';
  for(let i=t*2;i<t*2+2;i++){
   const b=document.createElement('button');b.type='button';b.className='card';b.dataset.level=i;
-  const img=document.createElement('img');img.src=levels[i].src;img.alt='';img.loading='lazy';img.width=48;img.height=48;
+  const img=document.createElement('img');img.loading='lazy';img.alt='';img.src=levels[i].src;img.width=48;img.height=48;
   const label=document.createElement('span');label.textContent=levels[i].name;
   const check=document.createElement('em');check.setAttribute('aria-hidden','true');
   b.append(img,label,check);b.addEventListener('click',()=>{load(i);by('name').scrollIntoView({block:'start'});});cards.appendChild(b);
@@ -92,6 +92,7 @@ function swap(a,b){
   status.textContent=final?'十张图全部完成。':'马上进入下一张。';
   if(!final){const ver=ticket;timer=setTimeout(()=>{if(ver===ticket)advance();},3000);}
  } else status.textContent=levels[current].clue;
+ window.GameSound?.play(done?'won':'star');
  paint();save();
 }
 function advance(){
@@ -102,7 +103,7 @@ function advance(){
 function indexFrom(target){const b=target.closest('.tile');return b&&board.contains(b)?Number(b.dataset.index):null;}
 board.addEventListener('click',e=>{
  const i=indexFrom(e.target);if(i===null||done)return;
- if(picked===null||picked===i){picked=picked===i?null:i;paint();status.textContent=picked===null?levels[current].clue:'再点一块，交换它们的位置。';return;}swap(picked,i);
+ if(picked===null||picked===i){picked=picked===i?null:i;window.GameSound?.play(picked===null?'button':'pop');paint();status.textContent=picked===null?levels[current].clue:'再点一块，交换它们的位置。';return;}swap(picked,i);
 });
 board.addEventListener('dragstart',e=>{const i=indexFrom(e.target);if(i===null||done){e.preventDefault();return;}dragged=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));});
 board.addEventListener('dragover',e=>{if(dragged!==null){e.preventDefault();e.dataTransfer.dropEffect='move';}});
