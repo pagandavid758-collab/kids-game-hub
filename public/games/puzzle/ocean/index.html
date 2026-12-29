@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#183e56">
+<title>海洋探险 · 彩绘拼图</title>
+<link rel="stylesheet" href="./photo.css?v=ipad-2"><script src="./photo.js?v=ipad-2" defer></script>
+</head>
+<body>
+<main class="shell">
+<header class="mast"><span class="brand"><span aria-hidden="true">🐠</span> 海洋探险</span><button id="albumJump" class="stamp">图鉴 <span id="progress">0 / 10</span></button></header>
+<nav class="game-room-nav" aria-label="返回"><a href="../index.html">‹ 拼图乐园</a><a href="../../draw/index.html">去画画</a><a href="../../../index.html">游戏乐园</a></nav>
+<div class="intro"><p class="eyebrow">小小水下探险队</p><h1>把海洋动物拼回来</h1><p>点两块拼图就能交换 · 拼好自动进入下一关</p></div>
+<div class="layout">
+<section class="play" data-game-panel="ocean" aria-label="拼图游戏">
+ <div class="gamehead"><div><p id="badge"></p><h2 id="name">准备探险</h2></div><div class="game-head-buttons"><span class="moves">交换 <strong id="moves">0</strong> 次</span><button id="game-focus-toggle" class="game-focus-button" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4"/></svg><span>全屏</span></button></div></div>
+ <div class="game-surface-slot"><div data-game-surface class="stage"><div id="board" class="board" role="group" aria-label="拼图"></div><div class="result" id="result" hidden><span aria-hidden="true">✦</span><strong id="resultTitle">拼好了！</strong><button id="next">下一张</button></div></div>
+</div>
+ <p class="status" id="status" role="status"></p>
+ <div class="actions"><button id="hint" aria-expanded="false">看原图</button><button id="simple">玩 4 块</button><button id="restart">重新打乱</button></div>
+ <figure id="reference" hidden><img id="hintImage" alt=""></figure>
+ <noscript><p>请在浏览器中启用 JavaScript 来交换拼图。</p></noscript>
+</section>
+<section class="catalog" id="catalog" aria-labelledby="catalogTitle" tabindex="-1"><p class="eyebrow">从珊瑚礁到极地</p><h2 id="catalogTitle">海洋动物图鉴</h2><p class="subtitle">10 张彩色插画，4 到 12 块。每张都能切换到 4 块。</p><div id="levels"></div></section>
+</div>
+
+<footer>没有倒计时，慢慢拼。进度会保存在当前浏览器。</footer>
+</main></body></html>

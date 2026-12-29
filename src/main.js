@@ -4,6 +4,35 @@ const LAST_PLAYED_KEY = 'kids-game-hub:last-played';
 
 const games = [
   {
+    id: 'ocean', title: '鲨鱼抓章鱼', tag: '8 关 · 6 位海洋伙伴',
+    desc: '按住上浮，松手下潜。游满 8 秒，喷一团墨汁，把鲨鱼甩在后面！',
+    href: './games/ocean/index.html', bg: 'linear-gradient(#75efdd, #159acf 70%, #1676b6)',
+    shadow: '#277dac', tagBg: '#d5f7fc', tagInk: '#005b83',
+    btnBg: 'linear-gradient(#20c8d3,#088ebc)', btnShadow: '#006b98',
+    svg: '<img class="shark" src="./games/ocean/portraits/shark.webp" alt=""><img class="diver" src="./games/ocean/portraits/octopus.webp" alt="">',
+  },
+  {
+    id: 'puzzle', title: '自然拼图乐园', tag: '8 套 · 72 张彩色插画',
+    desc: '拼花朵、恐龙和海底动物。可以点两块换位置，也能拖着彩虹拼图玩。',
+    href: './games/puzzle/index.html', bg: 'linear-gradient(135deg,#bddf57,#43be85)',
+    shadow: '#31976f', tagBg: '#e8f7c9', tagInk: '#336428',
+    btnBg: 'linear-gradient(#62ce64,#29ad70)', btnShadow: '#208355',
+    svg: '<img class="pic a" src="./games/puzzle/plants/art/sunflower.svg" alt=""><img class="pic b" src="./games/puzzle/animals/art/panda.svg" alt="">',
+  },
+  {
+    id: 'draw', title: '小鱼涂色房', tag: '20 张涂色画 · 自由画',
+    desc: '给小鱼穿新衣，或去彩虹画室，用画笔和贴纸画一幅自己的画。',
+    href: './games/draw/index.html', bg: 'linear-gradient(135deg,#ffb2bc,#db7ccb)',
+    shadow: '#b84989', tagBg: '#ffe2f4', tagInk: '#952f6c',
+    btnBg: 'linear-gradient(#ff8bc5,#e54893)', btnShadow: '#b72978',
+    svg: `<svg viewBox="0 0 140 130" aria-hidden="true">
+     <path d="M77 9C36-1 2 35 6 74C10 110 57 129 83 117Q105 109 89 90Q74 68 108 68C144 67 131 20 77 9Z" fill="#fff6dd" stroke="#752f60" stroke-width="5"/>
+     <circle cx="40" cy="44" r="12" fill="#ff5a5d"/><circle cx="73" cy="31" r="12" fill="#ffbc1a"/>
+     <circle cx="29" cy="76" r="12" fill="#1de6be"/><circle cx="55" cy="98" r="12" fill="#4a88ff"/>
+     <circle cx="68" cy="65" r="11" fill="#eb91c3" stroke="#752f60" stroke-width="4"/>
+     <g transform="rotate(31 98 65)" stroke="#752f60" stroke-width="4"><rect x="91" y="5" width="18" height="83" rx="9" fill="#ffe553"/><rect x="89" y="69" width="22" height="22" rx="4" fill="#dceefd"/><path d="M108 87Q127 123 87 120Q97 116 90 105Q84 89 98 87Z" fill="#447cee"/></g></svg>`,
+  },
+  {
     id: 'color-fishing',
     title: '颜色钓鱼小游戏',
     tag: '10种颜色 · 自由选关 · 海洋贴纸',

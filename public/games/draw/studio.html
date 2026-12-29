@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#d9faf3">
+  <title>彩虹画室</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="art.js" defer></script>
+  <script src="stickers.js" defer></script>
+  <script src="paint.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="turn" viewBox="0 0 32 32"><path d="M13 5 L4 14 13 22 M5 14 H20 Q29 14 29 22 V27" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="back" viewBox="0 0 32 32"><path d="M14 5 L3 16 14 27 M4 16 H29" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="download" viewBox="0 0 32 32"><path d="M16 3 V21 M8 13 L16 21 24 13 M4 23 V28 H28 V23" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="pen" viewBox="0 0 32 32"><g stroke="#202957" stroke-width="2" stroke-linejoin="round"><path d="M3 29 L5 19 22 2 Q24 0 30 8 L12 26Z" fill="#ffcf32"/><path d="M21 3 L16 8 23 15 30 8 Q26 0 21 3Z" fill="#ff7492"/><path d="M3 29 L5 19 12 26Z" fill="#fff5cc"/></g></symbol>
+    <symbol id="bucket" viewBox="0 0 32 32"><g stroke="#202957" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15 L14 3 27 16 15 28 Q13 30 11 28Z" fill="#f4faff"/><path d="M2 15 H27 L15 28 Q13 30 11 28Z" fill="#52c7f5"/><path d="M28 19 Q20 31 28 30 Q35 30 28 19Z" fill="#3270ea"/><path d="M8 2 L16 10"/></g></symbol>
+    <symbol id="rainbow" viewBox="0 0 32 32"><path d="M3 25 A13 15 0 0 1 29 25" fill="none" stroke="#f54957" stroke-width="5"/><path d="M7 25 A9 11 0 0 1 25 25" fill="none" stroke="#ffc924" stroke-width="4"/><path d="M11 25 A5 7 0 0 1 21 25" fill="none" stroke="#00be89" stroke-width="4"/><path d="M14 25 A2 3 0 0 1 18 25" fill="none" stroke="#6366e6" stroke-width="3"/></symbol>
+    <symbol id="erase" viewBox="0 0 32 32"><g stroke="#202957" stroke-width="2" stroke-linejoin="round"><path d="M2 21 L18 4 Q20 2 23 4 L29 10 Q31 12 29 14 L14 29 H9Z" fill="#ff97b0"/><path d="M2 21 L10 13 21 22 14 29 H9Z" fill="white"/><path d="M10 29 H30"/></g></symbol>
+    <symbol id="stick" viewBox="0 0 32 32"><g stroke="#202957" stroke-width="2" stroke-linejoin="round"><path d="M29 20 Q32 6 21 3 Q5 -1 2 14 Q0 30 19 30Z" fill="#ffcf32"/><path d="M29 20 Q18 18 19 30Z" fill="white"/><path d="M9 13 V15 M19 11 V13 M11 19 Q15 22 17 16" fill="none" stroke-linecap="round"/></g></symbol>
+  </defs>
+</svg>
+<main id="album">
+  <header>
+    <a id="park" href="../../index.html" class="btn"><svg><use href="#back"/></svg>乐园</a>
+    <h1><b>彩</b><b>虹</b><b>画</b><b>室</b></h1>
+    <button id="drawings" disabled>我的画</button>
+  </header>
+  <nav class="rooms" aria-label="画画模式"><a href="./index.html">小鱼涂色</a><a aria-current="page" href="./studio.html">彩虹画室</a></nav>
+  <div id="shelf">
+    <div id="quick">
+      <button id="blank"><svg><use href="#pen"/></svg>自由画画</button>
+      <button id="resume" hidden><img alt="">继续画</button>
+    </div>
+    <h2 id="picktitle">选一张来涂色</h2>
+    <div id="gallery" class="grid"></div>
+  </div>
+  <div id="archive" hidden><p>画作保存在这台设备的浏览器里</p><div id="drafts" class="grid"></div></div>
+  <p id="notice" role="alert"></p>
+</main>
+<main id="studio" hidden>
+  <header>
+    <button id="exit"><svg><use href="#back"/></svg>画本</button>
+    <div id="history"><button id="undo" aria-label="撤销" title="撤销"><svg><use href="#turn"/></svg></button><button id="redo" aria-label="重做" title="重做"><svg><use href="#turn"/></svg></button></div>
+    <button id="save"><svg><use href="#download"/></svg>保存</button>
+  </header>
+  <div id="table">
+    <div id="frame"><canvas width="900" height="900" id="paper" aria-label="画纸"></canvas></div>
+    <section id="work">
+      <nav id="tools" aria-label="工具">
+        <button data-tool="pen"><svg><use href="#pen"/></svg>画笔</button>
+        <button data-tool="bucket"><svg><use href="#bucket"/></svg>填色</button>
+        <button data-tool="rainbow"><svg><use href="#rainbow"/></svg>彩虹</button>
+        <button data-tool="erase"><svg><use href="#erase"/></svg>橡皮</button>
+        <button data-tool="stick"><svg><use href="#stick"/></svg>贴纸</button>
+      </nav>
+      <div id="options">
+        <div id="widths" aria-label="大小">
+          <button data-width="0" aria-label="小号"><i></i></button>
+          <button data-width="1" aria-label="中号"><i></i></button>
+          <button data-width="2" aria-label="大号"><i></i></button>
+        </div>
+        <button id="example"><img alt=""><span>看原图</span></button>
+      </div>
+      <div id="palette"></div>
+      <div id="stickers" hidden></div>
+      <p role="status" id="guide"></p>
+    </section>
+  </div>
+</main>
+<dialog id="result" aria-label="保存画作">
+  <h2>我的画</h2>
+  <img id="copy" alt="我的画作">
+  <p>也可以长按图片保存</p>
+  <div><button id="close">接着画</button><a id="downloadLink" class="btn" download>下载图片</a></div>
+</dialog>
+<dialog id="reference" aria-label="原图"><img id="sample" alt="原图"><button id="finish">继续画</button></dialog>
+</body>
+</html>
