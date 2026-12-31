@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf8f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="preload" as="image" href="./images/cover.webp" fetchpriority="high">
+<link rel="apple-touch-icon" href="../../icon.svg">
+<title>奥特曼有声图鉴 · 宇宙研究所</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23173870'/%3E%3Cpath d='M16 3Q16 15 29 16Q16 16 16 29Q16 16 3 16Q16 15 16 3' fill='%23ffdb6a'/%3E%3C/svg%3E">
+<style>:root{
+ --paper:#faf9f3;--ink:#142c51;--muted:#516480;--blue:#214b94;--border:#d6dce2;--yellow:#ffda64;--sheet:#fffef9;
+ --types:url("./images/types.webp");--cover:url("./images/cover.webp");
+ color:var(--ink);background:var(--paper);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+ -webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent
+}
+*{box-sizing:border-box}
+[hidden],.symbols{display:none!important}
+body,h1,h2,h3,p,button{margin:0}
+button,input{font:inherit;color:inherit;border:0;background:transparent;min-width:0}
+button{cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:.48em;touch-action:manipulation;font-weight:650;-webkit-user-select:none;user-select:none}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f89921;outline-offset:3px}
+button:not(:disabled):active{filter:brightness(.91)}
+.icon{width:1.22em;height:1.22em;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.frame{width:min(1200px,94%);margin-inline:auto}
+header{border-bottom:1px solid #d9dfdf;background:#fffef9}
+.topbar,nav,.headingRow,.actions,.filters,.sheetTop,.bottom,.playing,footer{display:flex;align-items:center;justify-content:space-between}
+.topbar{height:74px}
+#brand{gap:10px;font-size:21px;font-weight:850;letter-spacing:1px;line-height:1.22;text-align:left}
+#brand small{display:block;font:800 9px/1.3 ui-monospace,Menlo,monospace;letter-spacing:2px;color:var(--blue);padding-top:5px}
+nav{height:100%;gap:34px}
+nav button{height:100%;position:relative;font-size:15px;color:var(--muted);font-weight:560;white-space:nowrap}
+nav button[aria-current]{color:var(--blue);font-weight:760}
+nav button[aria-current]::after{content:"";position:absolute;bottom:0;left:0;right:0;border-radius:3px;height:3px;background:var(--blue)}
+#savedCount{font-size:12px;background:#dfebff;padding:1px 6px;color:#174184;border-radius:20px}
+#cover{border-radius:25px;margin-top:25px;position:relative;isolation:isolate;overflow:hidden;background:#0e1d4a;color:#fffbed;aspect-ratio:3.64;min-height:246px;display:flex;align-items:center}
+.cover-art{position:absolute;inset:0;z-index:-1;background-image:var(--cover);background-size:cover;background-position:center 6%;background-repeat:no-repeat}
+.intro{padding:clamp(20px,2.4vw,34px) 0 clamp(20px,2vw,29px) 4.2%;text-shadow:0 2px 5px #081d4c88}
+.kicker{display:flex;align-items:center;gap:10px;color:#ffda6e;font-size:clamp(13px,1.2vw,15px);font-weight:750;letter-spacing:1.6px}
+.kicker span{opacity:.62}.kicker svg{stroke-width:2.5}
+h1{font-size:clamp(34px,4.05vw,52px);letter-spacing:.015em;line-height:1.24;margin:10px 0 9px;font-weight:900;text-shadow:1px 3px #082254}
+.intro p{font-weight:540;line-height:1.65;font-size:clamp(14px,1.32vw,17px);letter-spacing:.03em}
+#random{height:46px;gap:12px;margin-top:clamp(17px,1.8vw,25px);padding:0 22px;border-radius:40px;color:#152a47;background:var(--yellow);box-shadow:0 3px 0 #ce872f;font-size:16px;font-weight:760}
+#catalog{padding-top:28px}
+.headingRow h2{display:flex;align-items:center;gap:11px;font-weight:810;font-size:clamp(23px,2.2vw,28px);letter-spacing:.025em}
+.headingRow .icon{color:var(--blue);width:1em}
+#total{background:#e8eef7;color:#465f88;padding:3px 11px;font-size:13px;font-weight:550;letter-spacing:0;border-radius:50px}
+.search{border:1px solid #cbd3df;background:var(--sheet);display:flex;gap:8px;align-items:center;padding:0 11px 0 14px;border-radius:12px;color:var(--muted);width:clamp(225px,23vw,290px);height:43px}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #3068ce19}
+.search input{color:var(--ink);padding:0;width:100%;height:100%;outline:none;font-size:16px;-webkit-appearance:none}
+.search input::placeholder{color:#65738a;font-size:14px}
+.search svg{width:18px}
+kbd{font:12px ui-monospace,monospace;color:#6f7d91;padding:2px 5px;border:1px solid var(--border);border-radius:4px;background:#f3f5f7}
+.actions{margin:14px 0 17px}
+.filters{gap:10px}
+.filters button,#allListen,#recover{font-size:14px;font-weight:650;min-height:40px;padding:0 19px;border-radius:28px;border:1px solid #ced8e4;background:#fffefa}
+.filters [data-filter=hero]{color:#20539b;background:#eef5ff;border-color:#bcd2f0}
+.filters [data-filter=monster]{color:#a94d22;background:#fff1de;border-color:#f0c9a5}
+.filters button[aria-pressed=true],#recover{background:#183e7b;border-color:#183e7b;color:#fff}
+#allListen{background:none;color:var(--blue);border:0;padding:0 6px;font-size:15px;gap:6px}
+#allListen svg{stroke-width:2.2}
+#cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px 17px}
+.entry{background:var(--sheet);border-radius:19px;box-shadow:0 3px 0 #2038580c;position:relative;isolation:isolate;border:1px solid #d6dde6;overflow:hidden}
+.openEntry{width:100%;display:block;text-align:left;font-weight:400;height:100%;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0}
+.picture{display:block;position:relative;isolation:isolate;overflow:hidden;background:#e5ebfa}
+.coverPic{width:100%;aspect-ratio:1.27}
+.sound,.bookmark::before{width:32px;height:32px;display:grid;place-items:center;background:#fffef3f5;color:var(--ink);border-radius:50%;box-shadow:0 1px 5px #0e245429}
+.sound{position:absolute;bottom:10px;left:11px}
+.sound svg,.bookmark svg{width:17px;height:17px;stroke-width:2.1}
+.bookmark{position:absolute;right:3px;top:3px;width:46px;height:46px}
+.bookmark::before{content:"";position:absolute;z-index:-1}
+.bookmark[aria-pressed=true]::before{background:#ffda60}
+.bookmark[aria-pressed=true] svg,#saveDetail[aria-pressed=true] svg{fill:currentColor}
+.entryText{padding:12px 14px 16px;display:block;width:100%}
+.entryLine{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.entryLine strong{font-size:clamp(17px,1.55vw,20px);line-height:1.4;font-weight:800;white-space:nowrap;letter-spacing:-.025em}
+.entryLine strong.long{font-size:clamp(16px,1.43vw,18px)}
+.tag,.specs span{padding:3px 9px;background:#e6f0fe;color:#234e89;white-space:nowrap;display:inline-flex;gap:5px;align-items:center;border-radius:22px;font-weight:650;font-size:12px;line-height:1.5}
+.beast .tag,.specs #tag.beast{background:#ffead8;color:#9e4318}
+.english,#englishName{font:italic 600 14px/1.4 Georgia,serif;color:#5a708b;display:block;margin:1px 0 7px}
+.caption{display:block;font-size:14px;line-height:1.65;color:#435775}
+#empty{text-align:center;padding:52px 0;background:#f2f4f7;border-radius:18px}
+#empty .icon{font-size:30px;color:#7d92ad}#empty h3{font-size:22px;margin-top:10px}
+#empty p{margin:7px auto 18px;color:var(--muted);max-width:85%}
+footer{font-size:13px;color:#586b84;margin:33px 0 12px;padding:16px 0;border-top:1px solid var(--border)}
+footer button{min-height:44px}
+html:has(dialog[open]){overflow:hidden}
+dialog{color:var(--ink);width:min(730px,94vw);max-width:none;max-height:94vh;max-height:94dvh;border:0;border-radius:26px;overscroll-behavior:contain;padding:0;background:var(--sheet);box-shadow:0 24px 90px #081a4570;scrollbar-width:thin}
+dialog::backdrop{background:#071732a8}
+.sheet{padding:0 26px}
+.sheetTop{position:sticky;top:0;z-index:2;background:var(--sheet);padding:13px 0;gap:12px}
+.readerLabel{display:flex;align-items:center;gap:8px;font-weight:720;color:#2d5288;font-size:16px}
+#position{padding-left:6px;font-size:13px;font-weight:550;color:#5a708b;font-variant-numeric:tabular-nums}
+#saveDetail{margin-left:auto;font-size:14px;min-height:42px;color:var(--blue);padding:0 8px}
+.round{border-radius:50%;height:43px;width:43px;background:#eaf0f7;flex-shrink:0}
+.round .icon{stroke-width:2.4;width:22px;height:22px}
+.readerBody{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center;gap:25px}
+#portrait{width:100%;aspect-ratio:1;border-radius:20px}
+#personName{font-size:clamp(26px,4vw,34px);line-height:1.3;font-weight:850}
+#englishName{font-size:17px;margin:2px 0 12px}
+.specs{display:flex;flex-wrap:wrap;gap:7px}
+.specs span{font-size:13px;padding:4px 10px}
+.specs #size{background:#e5f4f1;color:#176350}
+.specs #ability{background:#fff0ca;color:#85530f}
+.specs svg{width:14px;height:14px}
+#transcript{font-size:18px;font-weight:550;line-height:1.8;margin-top:15px}
+.deck{background:#e9f1ff;border-radius:19px;padding:12px 15px;margin:20px 0 15px;display:flex;align-items:center;gap:17px;color:var(--blue)}
+#playButton{width:53px;height:53px;color:white;background:#204e98}
+.deckMain{flex:1;min-width:0}
+.playing{font-size:14px}
+#duration{font-size:13px;font-variant-numeric:tabular-nums;color:#466184}
+#progress{width:100%;height:25px;display:block;padding:0;margin:0;accent-color:#2056ae;cursor:pointer}
+#replay,#sequential{font-size:14px;gap:6px;min-height:46px}
+#sequential{padding:0 4px}
+.switch{border-radius:18px;width:34px;height:21px;background:#7b8ca7;display:inline-block;position:relative}
+.switch::after{content:"";background:white;width:15px;height:15px;border-radius:50%;position:absolute;left:3px;top:3px}
+[aria-checked=true] .switch{background:var(--blue)}
+[aria-checked=true] .switch::after{left:auto;right:3px}
+#playError{color:#912a1c;background:#fff1da;text-align:center;border-radius:10px;padding:7px;font-size:14px}
+.bonus{padding:3px 4px 11px}
+.bonus h3{font-size:17px;display:flex;gap:7px;align-items:center}
+.bonus h3 .icon{color:#c67808;fill:#ffda6e;stroke-width:1.5}
+.bonus p{color:#405574;font-size:16px;line-height:1.72;margin:5px 0}
+#related{font-size:15px;color:var(--blue);min-height:42px}
+#related .picture{width:31px;height:31px;border-radius:50%;margin-right:2px}
+#related svg{width:16px}
+.bottom{border-top:1px solid var(--border);padding:13px 0 18px;background:var(--sheet)}
+.bottom button{padding:0 19px;height:46px;font-size:15px;border-radius:26px;background:#e6eefb;color:var(--blue)}
+.bottom #next{background:#204989;color:#fff}
+.bottom #return{background:none;color:var(--muted)}
+#credits{width:min(635px,93vw)}#credits h2{font-size:21px}
+#credits p{margin-bottom:14px;color:#3f5272}
+#references{display:flex;gap:12px;flex-wrap:wrap;padding-bottom:26px}
+#references a{background:#edf3fc;color:var(--blue);padding:9px 14px;border-radius:12px;text-decoration:none;font-size:14px}
+@media(hover:hover){
+ .entry:hover{border-color:#6c8cbf;box-shadow:0 4px 14px #152c511c}
+ #random:hover,.bookmark:hover::before{background:#ffe68f}
+ nav button:hover,#related:hover,#allListen:hover,footer button:hover{color:#0b60cc}
+ #related:hover,#references a:hover{text-decoration:underline}
+ .filters button:hover{border-color:#6d8fbe}
+}
+@media(max-width:1169px){
+ #cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 14px}
+ .entryLine strong{font-size:19px}
+ .entryLine strong.long{font-size:17px}
+ #cover{aspect-ratio:3.5}
+ .frame{width:95%}
+}
+@media(max-width:929px){
+ #cards{gap:14px 11px}
+ .entryText{padding:10px 11px 12px}
+ .entryLine strong,.entryLine strong.long{font-size:17px}
+ .entryLine strong.long+.tag{display:none}
+ .entryLine .tag{font-size:11px;padding:2px 7px}
+ .coverPic{aspect-ratio:1.13}
+ .topbar{height:66px}
+ #cover{margin-top:19px;aspect-ratio:3.37;min-height:220px}
+ .intro{padding:17px 0 17px 3.6%}
+ .intro p{font-size:14px}
+ #random{font-size:14px;height:42px;padding:0 17px}
+ #catalog{padding-top:21px}
+ .caption{font-size:13px}
+ .actions{margin:11px 0 14px}
+}
+@media(max-width:759px){
+ .frame{width:94%}
+ #cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .entryLine strong,.entryLine strong.long{font-size:17px}
+ #cover{aspect-ratio:auto;min-height:215px}
+ .cover-art{background-position:64% 18%}
+ .intro{padding-left:3.5%}
+ h1{font-size:30px}
+ .kicker{font-size:12px}
+ #brand{font-size:18px;gap:7px}
+ #brand small{font-size:8px;letter-spacing:1.6px;padding-top:3px}
+ #brand>svg{width:37px;height:37px}
+ nav{gap:19px}nav button{font-size:14px}
+ .readerBody{gap:16px}
+ .sheet{padding:0 18px}
+ #transcript{font-size:16px;line-height:1.64;margin-top:9px}
+ .deck{gap:12px}
+}
+@media(max-width:620px){
+ .topbar{height:61px}
+ .frame{width:calc(100% - 28px)}
+ #brand{font-size:16px;letter-spacing:.3px}
+ #brand small{letter-spacing:1.35px;font-size:7.5px}
+ #brand>svg{width:33px;height:33px}
+ nav{gap:15px}nav button{gap:4px;font-size:13px}
+ nav .icon{width:16px}
+ #savedCount{padding:0 4px;font-size:11px}
+ #cover{margin-top:14px;border-radius:18px;min-height:0;aspect-ratio:1.95;display:flex;align-items:center}
+ .cover-art{background-size:auto 93%;background-position:82% bottom;background-color:#101d4d}
+ .cover-art::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0d1c4b 6%,transparent 16%),linear-gradient(90deg,#0e1d4c 0%,#0d1c4bc0 30%,transparent 53%)}
+ .intro{padding:14px 0 15px 4.8%}
+ h1{font-size:clamp(25px,6.15vw,33px);margin:0 0 8px;line-height:1.19;letter-spacing:.02em}
+ h1 span{display:block}
+ .kicker{display:none}
+ .intro p{font-size:12px;line-height:1.4}
+ #random{height:39px;gap:6px;font-size:13px;padding:0 13px;margin-top:13px}
+ #random svg:last-child{display:none}
+ .headingRow h2{font-size:20px;gap:6px}
+ .headingRow h2 svg{width:20px}
+ #total{font-size:12px;padding:2px 7px}
+ #catalog{padding-top:17px}
+ .search{width:44%;padding:0 9px;gap:5px;height:40px}
+ .search input::placeholder{font-size:13px}.search kbd{display:none}
+ .filters{gap:7px}.filters button{min-height:39px;font-size:13px;padding:0 12px;gap:5px}
+ #allListen{font-size:13px;gap:4px;padding:0 1px}
+ .actions{margin:10px 0 12px}
+ #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 11px}
+ .coverPic{aspect-ratio:1.18}
+ .bookmark{right:0;top:0;width:44px;height:44px}
+ .sound,.bookmark::before{width:29px;height:29px}
+ .sound{bottom:8px;left:8px}
+ .sound svg,.bookmark svg{width:15px;height:15px}
+ .entry{border-radius:15px}.entryText{padding:9px 10px 12px}
+ .entryLine strong,.entryLine strong.long{font-size:clamp(15px,4.1vw,19px)}
+ .entryLine .tag{font-size:11px;padding:2px 6px}
+ .english{font-size:12px;margin:2px 0 4px}
+ .caption{font-size:13px;line-height:1.5}
+ footer{font-size:11px;padding:10px 0}
+ dialog{width:calc(100vw - 20px);max-height:95vh;max-height:95dvh;border-radius:20px}
+ .sheet{padding:0 15px}
+ .sheetTop{padding:8px 0;gap:7px}.round{width:40px;height:40px}
+ .readerLabel{font-size:14px;gap:5px}
+ #saveDetail{font-size:13px}
+ #position{font-size:12px;padding-left:3px}
+ .readerBody{grid-template-columns:36% minmax(0,1fr);gap:13px;align-items:center}
+ #portrait{border-radius:14px}
+ .who{display:contents}
+ #personName,#englishName,.specs{grid-column:2}
+ #personName{grid-row:1;align-self:start;font-size:clamp(20px,5.7vw,27px);margin-top:3px}
+ #englishName{grid-row:1;align-self:start;margin:clamp(33px,8.7vw,44px) 0 0;font-size:14px}
+ .specs{grid-row:1;align-self:end;gap:5px;margin-top:60px;max-width:190px;padding-bottom:2px}
+ .specs span{font-size:11px;padding:3px 8px}.specs .icon{width:12px;height:12px}
+ #portrait{grid-row:1;grid-column:1}
+ #transcript{grid-column:1/-1;margin:0;padding:0 2px;font-size:17px;line-height:1.7}
+ .deck{padding:10px;gap:11px;border-radius:15px;margin:13px 0}
+ #playButton{width:45px;height:45px}
+ #replay,#sequential{flex-direction:column;font-size:11px;gap:3px}
+ #replay{min-width:33px}#sequential{padding:0}
+ #replay svg{width:19px;height:19px}
+ .playing{font-size:12px}#duration{font-size:11px}
+ .bonus{padding:1px 2px 8px}.bonus h3{font-size:16px}
+ .bonus p{font-size:15px;line-height:1.62}
+ #related{font-size:14px}
+ .bottom{padding:10px 0 13px}
+ .bottom button{font-size:14px;height:44px;gap:3px;padding:0 13px}
+ .bottom #return{padding:0 5px}
+}
+@media(max-width:440px){
+ .cover-art{background-size:auto 82%;background-position:87% 100%}
+ .cover-art::before{background:linear-gradient(#0e1d4b 17%,transparent 23%),linear-gradient(90deg,#0e1d4b 0%,#0e1d4be6 24%,transparent 52%)}
+ #cover{aspect-ratio:1.88;min-height:164px}
+ h1{font-size:clamp(25px,6.8vw,30px)}
+ .intro p{font-size:11px}
+ .intro p br{display:none}
+ .intro p{max-width:110px}
+ .intro p{font-size:0}.intro p::after{content:"点一点，听介绍！";font-size:12px}
+ .filters button{padding:0 10px}
+}
+@media(max-width:374px){
+ #brand{font-size:15px;gap:6px}
+ nav .icon,.headingRow h2 svg,.entryLine .tag,.bottom #return svg{display:none}
+ #brand small{letter-spacing:1px}
+ .filters button{gap:4px;padding:0 9px;font-size:12px;min-height:37px}
+ .filters button:first-child .icon{display:none}
+ #allListen{font-size:12px}
+ #cards{gap:10px 8px}.entryText{padding:9px}
+ .frame{width:calc(100% - 22px)}
+ .entryLine strong.long{font-size:15px}
+ .deck{gap:7px;padding:9px 7px}
+ #playingText{font-size:11px}
+ .sheet{padding:0 11px}
+ .bottom button{font-size:13px;padding:0 10px}
+ #personName{font-size:19px}
+ #ability{display:none}
+}
+@media(max-height:640px) and (min-width:621px){
+ #portrait{max-width:195px;margin:auto}
+ .sheetTop{padding:7px 0}.readerBody{grid-template-columns:32% minmax(0,1fr);gap:18px}
+ #personName{font-size:25px}#englishName{font-size:15px;margin:1px 0 6px}
+ #transcript{margin-top:8px;font-size:16px;line-height:1.55}
+ .deck{margin:12px 0 9px;padding:8px 13px}
+ .bottom{padding:10px 0}
+}
+.picWrap{display:block;position:relative}
+.bookmark{isolation:isolate}
+#cover [data-feature]{position:absolute;border-radius:48%;z-index:1}
+#cover [data-feature=tiga]{top:2%;left:52%;width:16%;height:60%}
+#cover [data-feature=zero]{top:3%;left:72%;width:25%;height:60%}
+#cover [data-feature=pigmon]{top:51%;left:64%;width:16%;height:47%}
+#cover [data-feature]:focus-visible{outline-color:var(--yellow);outline-offset:-4px}
+.bonus:has(.inset:not([hidden])){display:grid;grid-template-columns:1fr 47%;column-gap:18px;align-items:center}
+.bonus .inset{grid-column:2;grid-row:1/4}
+.inset{border-radius:16px;overflow:hidden;font-size:13px;font-weight:650}
+.typePlate{aspect-ratio:3/1;background:var(--types) center/100% no-repeat}
+.typeLabels,.pair{display:flex;align-items:center;text-align:center;justify-content:space-around;gap:0;color:var(--ink)}
+.typeLabels{background:#e5f1fc;padding:4px 0}
+.typeLabels span{flex:1}
+.typeLabels span:nth-child(2){color:#6044a9}
+.typeLabels span:last-child{color:#ae3a2f}
+.pair{gap:12px;justify-content:center}
+.pair .picture{width:100px;aspect-ratio:1;margin:0 auto 5px;border-radius:15px}
+#related{justify-self:start}
+@media(max-width:939px) and (min-width:621px){
+ .kicker{font-size:0;gap:0}
+ .kicker span{display:none}
+ .kicker svg{width:17px;height:17px;margin-right:8px}
+ .kicker::after{content:"有声图鉴";font-size:13px;letter-spacing:1px}
+ .cover-art::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#0a18479a,transparent 38%)}
+}
+@media(max-width:825px) and (min-width:621px){
+ .kicker{visibility:hidden;height:11px}
+ h1{margin-top:6px}
+}
+@media(max-width:620px){
+ .cover-art{background-size:auto 100%;background-position:79% top}
+ .cover-art::before{background:linear-gradient(90deg,#0c194bf0 0%,#0c194bb5 29%,transparent 53%)}
+ #cover{aspect-ratio:2.15}
+ #cover [data-feature=tiga]{left:43%;width:23%;height:52%}
+ #cover [data-feature=zero]{left:72%;width:27%;height:52%}
+ #cover [data-feature=pigmon]{top:48%;left:58%;width:23%;height:45%}
+ .bonus:has(.inset:not([hidden])){display:block}
+ .inset{max-width:340px;margin:9px auto}
+ .pair .picture{width:88px}
+ #related{min-height:44px}
+}
+@media(max-width:440px){
+ .intro{padding-top:12px;padding-bottom:12px}
+ .cover-art{background-position:75% top}
+}
+@media(max-width:374px){
+ .cover-art{background-position:73% top}
+ #random{padding:0 9px;font-size:12px}
+ .search input::placeholder{font-size:12px}
+}
+@media(max-height:760px){
+ .bottom{position:sticky;bottom:0;z-index:2}
+}
+#cover{width:100%;min-width:0}
+.caption,#story{text-wrap:pretty}
+@media(max-width:375px){
+ #cover{min-height:160px}
+ .cover-art{background-position:74% top}
+ .intro{padding:10px 0 11px 4%}
+ #random{margin-top:11px}
+ #personName{letter-spacing:-.02em}
+}
+@media(max-width:340px){
+ .cover-art{background-position:75% top}
+ .search{width:49%}
+ .filters{gap:5px}
+}
+.toHub{display:inline-flex;gap:4px;align-items:center;text-decoration:none;font-size:16px;font-weight:750;min-height:44px;border-radius:24px;background:#ffe089;color:#3d2d12;padding:0 17px 0 11px;margin-right:19px;box-shadow:0 2px #efbb4c;touch-action:manipulation}
+#brand{margin-right:auto}
+.topbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+main.frame{padding-bottom:env(safe-area-inset-bottom)}
+.picture img{display:block;position:absolute;inset:0 auto auto 0;width:100%;height:auto;aspect-ratio:1}
+.picture img:not([src]),img.unavailable{visibility:hidden}
+.coverPic{background:linear-gradient(145deg,#dbe8ff,#b5d6f8)}
+.beast .coverPic{background:linear-gradient(145deg,#ffeecf,#fbd5ba)}
+#playError{padding:10px 6px;margin-bottom:10px}
+@media(max-width:660px){#brand{display:none}.toHub{font-size:14px;min-height:40px;padding:0 12px 0 6px;margin-right:5px}}
+@media(max-width:379px){.toHub{font-size:13px;gap:1px}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></symbol>
+ <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.4L5 21Z"/></symbol>
+ <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+ <symbol id="i-listen" viewBox="0 0 24 24"><path d="M3 13v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="11" width="5" height="9" rx="2"/><rect x="16" y="11" width="5" height="9" rx="2"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.6 7.2 1-5.2 5 1.1 7.2-6.2-3.5-6.2 3.5 1.1-7.2-5.2-5 7.2-1z"/></symbol>
+ <symbol id="i-paw" viewBox="0 0 24 24"><g fill="currentColor" stroke-width="1"><ellipse cx="4" cy="10" rx="2" ry="2.8"/><ellipse cx="9" cy="6" rx="2.1" ry="3"/><ellipse cx="15" cy="6" rx="2.1" ry="3"/><ellipse cx="20" cy="10" rx="2" ry="2.8"/><path d="M5 18q7-14 14 0c.7 3-1.4 4-4.6 3a7 7 0 0 0-4.8 0C6.4 22 4.3 21 5 18Z"/></g></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5.2 5.2"/></symbol>
+ <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c1.8 0 3.2-1.5 4.5-3.3M14.5 9C15.8 7.2 17 6 19 6h2m-3-3 3 3-3 3"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="m6 4 14 8-14 8z" fill="currentColor"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></symbol>
+ <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 11a8.5 8.5 0 1 1 1.6 6M4 4v7h7"/></symbol>
+ <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-16v12m5-9v6"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.3"/></symbol>
+ <symbol id="i-size" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 6h6m-6 4h4m-4 4h6m-6 4h4"/></symbol>
+ <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+ </defs>
+</svg>
+<header><div class="frame topbar">
+  <a class="toHub" href="../../index.html?v=ultra1" aria-label="返回小游戏乐园"><svg class="icon"><use href="#i-prev"/></svg>乐园</a>
+  <button id="brand" aria-label="宇宙研究所，回到首页">
+   <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="#1b4382"/><circle cx="23" cy="25" r="12" fill="#ffce50"/><path d="M13 32q13 0 21-13A12 12 0 0 1 13 32Z" fill="#ff9458"/><path d="M12 25C-8 43 42 25 42 15q0-3-9 0" stroke="#fff9df" fill="none" stroke-width="2.6" stroke-linecap="round"/><path d="M34 4q.5 5.5 6 6-5.5.5-6 6-.5-5.5-6-6 5.5-.5 6-6" fill="#ffed9e"/><circle cx="10" cy="12" r="1.8" fill="#fff"/></svg>
+   <span>宇宙研究所<small lang="en">COSMIC ATLAS</small></span>
+  </button>
+  <nav aria-label="选择书架">
+    <button id="homeTab" aria-current="page"><svg class="icon"><use href="#i-book"/></svg>有声图鉴</button>
+    <button id="savedTab"><svg class="icon"><use href="#i-save"/></svg>我的收藏<span id="savedCount" hidden></span></button>
+  </nav>
+</div></header>
+<main class="frame">
+ <section id="cover" aria-label="奥特曼有声图鉴封面">
+   <div class="cover-art" aria-hidden="true"></div>
+   <button data-feature="tiga" aria-label="听封面上的迪迦奥特曼"></button>
+   <button data-feature="zero" aria-label="听封面上的赛罗奥特曼"></button>
+   <button data-feature="pigmon" aria-label="听封面上的皮古蒙"></button>
+   <div class="intro">
+    <div class="kicker"><svg class="icon"><use href="#i-wave"/></svg>宇宙伙伴<span> / </span>有声图鉴</div>
+    <h1>奥特曼<span>伙伴图鉴</span></h1>
+    <p>12 位奥特曼，6 位怪兽伙伴。<br>点一点，听他们介绍自己！</p>
+    <button id="random"><svg class="icon"><use href="#i-shuffle"/></svg>随机听一个<svg class="icon"><use href="#i-arrow"/></svg></button>
+   </div>
+ </section>
+ <section id="catalog" aria-labelledby="heading">
+   <div class="headingRow">
+    <h2><svg class="icon"><use href="#i-layers"/></svg><span id="heading">伙伴索引</span><span id="total" aria-live="polite"></span></h2>
+    <label class="search"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="search" aria-label="搜索名字或本领" placeholder="搜索名字或本领…" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+   </div>
+   <div class="actions">
+    <div class="filters" role="group" aria-label="伙伴分类">
+     <button data-filter="all" aria-pressed="true"><svg class="icon"><use href="#i-grid"/></svg>全部</button>
+     <button data-filter="hero" aria-pressed="false"><svg class="icon"><use href="#i-star"/></svg>奥特曼</button>
+     <button data-filter="monster" aria-pressed="false"><svg class="icon"><use href="#i-paw"/></svg>小怪兽</button>
+    </div>
+    <button id="allListen"><svg class="icon"><use href="#i-listen"/></svg><span>连续听</span></button>
+   </div>
+   <div id="cards"></div>
+   <div id="empty" hidden>
+    <svg class="icon"><use href="#i-search"/></svg><h3></h3><p></p><button id="recover"></button>
+   </div>
+ </section>
+ <footer><span>宇宙研究所 · 有声图鉴</span><button id="about"><svg class="icon"><use href="#i-info"/></svg>家长说明与资料来源</button></footer>
+</main>
+<dialog id="reader" aria-labelledby="personName">
+ <div class="sheet">
+  <div class="sheetTop">
+   <span class="readerLabel"><svg class="icon"><use href="#i-book"/></svg>有声图鉴 <span id="position"></span></span>
+   <button id="saveDetail"><svg class="icon"><use href="#i-save"/></svg><span>收藏</span></button>
+   <button id="closeButton" class="round" aria-label="关闭介绍" autofocus><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="readerBody">
+   <div id="portrait" class="picture" role="img"></div>
+   <div class="who">
+    <h2 id="personName"></h2><p id="englishName" lang="en"></p>
+    <div class="specs"><span id="tag"></span><span id="size"></span><span id="ability"></span></div>
+    <p id="transcript"></p>
+   </div>
+  </div>
+  <section class="deck" aria-label="收听介绍">
+   <button id="playButton" aria-label="播放" class="round"></button>
+   <div class="deckMain">
+    <div class="playing"><strong id="playingText">听我说</strong><span id="duration"></span></div>
+    <input type="range" id="progress" aria-label="播放进度" min="0" max="1000" step="1" value="0">
+   </div>
+   <button id="replay"><svg class="icon"><use href="#i-replay"/></svg>重听</button>
+   <button id="sequential" role="switch" aria-checked="false"><span class="switch"></span>连听</button>
+   <audio id="voice" preload="auto" playsinline></audio>
+  </section>
+  <p role="status" id="playError" hidden></p>
+  <div class="bonus">
+   <h3><svg class="icon"><use href="#i-star"/></svg>你知道吗？</h3>
+   <p id="story"></p><div class="inset" id="extra" hidden></div>
+   <button id="related"></button>
+  </div>
+  <div class="bottom">
+   <button id="prev"><svg class="icon"><use href="#i-prev"/></svg>上一个</button>
+   <button id="return"><svg class="icon"><use href="#i-grid"/></svg>回到索引</button>
+   <button id="next">下一个<svg class="icon"><use href="#i-next"/></svg></button>
+  </div>
+ </div>
+</dialog>
+<dialog id="credits" aria-labelledby="creditsTitle">
+ <div class="sheet">
+  <div class="sheetTop"><h2 id="creditsTitle">家长说明与资料来源</h2><button id="closeCredits" aria-label="关闭说明" class="round" autofocus><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <p>点封面上的伙伴、卡片或喇叭，都能打开介绍并收听。选好分类或收藏后，点「连续听」会从第一位听到最后一位。按左右方向键可翻页，按 Esc 可退出。</p>
+  <p>图画和录音按需加载，请保持联网。若播放中断，点蓝色按钮重试。收藏保存在当前浏览器，换设备、网址或使用隐私模式时可能无法保留。</p>
+  <p>这本家庭读物采用重新绘制的插画和改写的第一人称介绍。插画简化了细节，身高以圆谷角色档案所列形态为准。巴尔坦星人归入「小怪兽」方便查找，档案里保留宇宙人身份。</p>
+  <h3>圆谷制作角色档案</h3><p>下列资料链接需要联网，点开会跳到浏览器新页面。</p>
+  <div id="references"></div>
+ </div>
+</dialog>
+<noscript>请在浏览器中打开，启用 JavaScript 后即可点图收听。</noscript>
+<script>// Each row has ID, title, original name, plate, cell, profile height, category,
+// card caption, additional picture-book text, search terms, primary profile, related reading.
+const entries = [
+['tiga','迪迦奥特曼','Ultraman Tiga','stars',0,'53 米','变形','哪种形态飞得更快？','大古和沉睡的石像合为一体，迪迦就醒了。看，红紫相间的复合型，力气大，速度也快！','dijia 迪加 红色 紫色 哉佩利敖光线 大古','ultraman-tiga','dyna','也会换形态的戴拿'],
+['zero','赛罗奥特曼','Ultraman Zero','stars',1,'49 米','头镖','两把头镖拼成一把剑。','赛罗头顶有两把头镖，爸爸赛文只有一把。父子俩站在一起，儿子还比爸爸高出 9 米呢！','sailuo 赛少 儿子 师父 双重剑 赛文 雷欧','ultraman-zero','seven','听听爸爸赛文怎么说'],
+['pigmon','皮古蒙','Pigmon','buddies',2,'1 米','救援','小小向导，帮忙救人。','皮古蒙的两条腿像装了小弹簧，蹦起来特别灵活。它跟力气很大的雷德王，住在同一座岛上。','pigumeng 皮格蒙 比格蒙 友好珍兽 红色 毛球 怪兽','pigmon','redking','同一座岛上的雷德王'],
+['gomora','哥莫拉','Gomora','buddies',0,'40 米','长尾','头上顶着一弯月亮。','一位教授去岛上找恐龙化石，却发现了一只活着的哥莫拉。别看它个头大，它还会挖洞钻进地下！','gemola 哥摩拉 古代怪兽 恐龙 鼻角 地下','gomora','eleking','还有谁长着月牙角'],
+['ultraman','初代奥特曼','Ultraman','stars',2,'40 米','光线','双手一交叉，白光就来了。','他从光之国来到地球，在空中和早田的飞机相撞。为了救早田，他把自己的生命和早田连在了一起。','chudai aoteman 初代曼 早田 十字 光之国','ultraman','baltan','长着大钳子的来客'],
+['seven','赛文奥特曼','Ultraseven','stars',3,'40 米','头镖','飞出去的头镖，怎么拐弯？','赛文看见一个年轻人为了救朋友，愿意牺牲自己。他被这份勇气打动，决定留下来保护地球。','saiwen 赛文奥特曼 奥特赛文 赛罗 父子 爸爸 念力','ultraseven','zero','听听儿子赛罗怎么说'],
+['taro','泰罗奥特曼','Ultraman Taro','stars',4,'53 米','光线','头上一对大角，手腕一只手镯。','泰罗先高高举起手臂，收集能量，再把两条胳膊摆成大写字母 T 的样子，发出斯特利姆光线。','tailuo 太郎 奥特兄弟 亲子 奥特之父 奥特之母','ultraman-taro','mebius','谁收到了奥特之父的礼物'],
+['baltan','巴尔坦星人','Alien Baltan','buddies',1,'最高 50 米','分身','脸像知了，手像龙虾钳。','巴尔坦星人也会缩小。为了让许许多多的同伴坐进一艘飞船，他们把自己变得小到要用显微镜才能看见。','baertan 巴鲁坦 巴尔坦星人 宇宙忍者 蝉 宇宙人 瞬移','baltan','zetton','另一位能瞬间移动的伙伴'],
+['dyna','戴拿奥特曼','Ultraman Dyna','sky',0,'55 米','变形','变身之后，只能再换一次。','闪亮型把力量和速度配合得很好。换成强壮型，力气会变大。换成奇迹型，就能使出奇妙的超能力。','daina 戴纳 戴那 形态 飞鸟信 闪亮型','ultraman-dyna','tiga','看看迪迦的三种形态'],
+['gaia','盖亚奥特曼','Ultraman Gaia','sky',1,'50 米','光线','从地球的红光里走来的巨人。','起初，盖亚觉得怪兽都很危险。后来他发现，许多怪兽也把地球当成家。最后，他们一起保护了地球。','gaiya 红光 我梦 光子冰刀 保护 光子之刃','ultraman-gaia','cosmos','也想帮助怪兽的高斯'],
+['cosmos','高斯奥特曼','Ultraman Cosmos','sky',2,'47 米','安抚','生气的怪兽，也能安静下来。','穿着一身蓝的是月神形态的高斯。他的招式里藏着太极拳的动作，还能用光织出一张大网。','gaosi 高斯 月亮 月神形态 武藏 满月光波 蓝色 温柔 太极拳','ultraman-cosmos','gaia','和怪兽并肩的盖亚'],
+['eleking','艾雷王','Eleking','buddies',3,'最高 53 米','放电','两只角转呀转，像小雷达。','艾雷王还没变大时，身体像一条鳗鱼，只有大约 20 厘米长。找一把 20 厘米的直尺，就能比出它的长度。','aileiwang 艾雷金 电击怪兽 月牙 斑点 长尾 角 雷达','eleking','gomora','再看一对弯弯的角'],
+['leo','雷欧奥特曼','Ultraman Leo','stars',5,'52 米','飞踢','从一千米高的空中飞踢下来。','雷欧和弟弟阿斯特拉一起长大。后来，兄弟俩还一起教过一位年轻的奥特曼练功，他就是赛罗。','leiou 雷奥 凤源 狮子座 阿斯特拉 功夫 师父','ultraman-leo','zero','跟雷欧练过功的赛罗'],
+['z','泽塔奥特曼','Ultraman Z','sky',3,'52 米','光线','胸前藏着一个大写字母 Z。','泽塔有好几种模样。无论变成哪一种，他都能用最拿手的招式，发出泽斯蒂姆光线。','zeta zett 遥辉 赛罗 徒弟 地球话 字母 泽塔','ultraman-z','zero','去听师父赛罗的介绍'],
+['redking','雷德王','Red King','buddies',5,'45 米','怪力','粗胳膊举得起大石头。','雷德王本来在岛上呼呼大睡。后来，岛上地震多了，火山也活跃起来。这位大力士就这样醒了。','leidewang 雷德金 雷特王 骷髅怪兽 玉米 大力士 石头','red-king','pigmon','同一座岛上的皮古蒙'],
+['geed','捷德奥特曼','Ultraman Geed','sky',4,'51 米','融合','两颗小胶囊，装着谁的力量？','小陆把初代奥特曼和贝利亚的胶囊放在一起，就能变成图里的原始形态。贝利亚还是他的爸爸。','jiede 捷德 朝仓陆 贝利亚 变身 胶囊 融合升华 父子','ultraman-geed','ultraman','胶囊里的初代奥特曼'],
+['mebius','梦比优斯奥特曼','Ultraman Mebius','sky',5,'49 米','变身','左臂的护腕里有个水晶环。','他在地球上的名字叫日比野未来。想变回奥特曼的时候，他会用右手划过左臂护腕中间的水晶环。','mengbiyousi 梦比尤斯 小梦 未来 梦比优斯气息 友情 护腕','ultraman-mebius','taro','认识奥特之父的儿子'],
+['zetton','杰顿','Zetton','buddies',4,'60 米','瞬移','叫宇宙恐龙，却穿着甲虫盔甲。','仔细看看，头上有两只长角，身体包在硬壳里。它的模样像一种触角特别长的甲虫，叫天牛。','jiedun 杰顿 芝顿 宇宙恐龙 瞬间移动 护盾 电磁屏障 甲虫','zetton','baltan','同样会瞬移的巴尔坦星人']
+].map(([id,name,en,plate,cell,height,skill,caption,story,keywords,slug,related,link],index)=>{
+ const monster=plate==='buddies';
+ const type=monster?(id==='baltan'?'宇宙人':'小怪兽'):'奥特曼';
+ const source='https://tsuburaya-prod.com/'+(monster?'encyclopedia/':'heroes/')+slug;
+ return {id,name,en,plate,cell,height,skill,caption,story,keywords,source,related,link,monster,type,index};
+});
+
+const lines={
+ "tiga": "我是迪迦奥特曼。看，我身上有红色，也有紫色！想飞得更快，我就变成空中型。要使大力气，就换成强力型！",
+ "zero": "我是赛罗奥特曼。数数我头上的头镖，一把，两把！把它们拼在一起，嘿，就成了一把长长的剑！",
+ "pigmon": "我是皮古蒙，个子只有一米高。有位科学家被困在岛上，我给他送水，送吃的，还带着救援队找到了他！",
+ "ultraman": "我是初代奥特曼。看看我的两只手，右手竖起来，左手横过来。合成一个十字，就能发出白色的斯派修姆光线！",
+ "seven": "我是赛文奥特曼，也是赛罗的爸爸。我的头镖只有一把。它飞出去以后，我在心里一想，就能让它拐个弯！",
+ "taro": "我是泰罗奥特曼。头上长着两只大角，左手腕上还戴着手镯。我的爸爸是奥特之父，妈妈是奥特之母。",
+ "leo": "我是雷欧奥特曼，来自狮子座。使出雷欧飞踢时，我会跳到一千米高的空中，一只脚像燃起了红色的火焰！",
+ "gomora": "我是哥莫拉。抬头看，我的大角像不像一弯月亮？再看看身后，我还有一条粗粗的长尾巴，甩起来像一条大鞭子！",
+ "baltan": "我是巴尔坦星人。你看，我的两只手，像不像龙虾的大钳子？我还会分身，让你一下子看见好多个我！",
+ "dyna": "我是戴拿奥特曼。刚变身时，我是闪亮型。接下来，我可以变成奇迹型，或者强壮型。每次变身，只能选一次哦！",
+ "gaia": "我是盖亚奥特曼。我的力量，来自地球的红色之光。我想保护这颗星球，也想保护住在这里的怪兽。",
+ "cosmos": "我是高斯奥特曼。遇到生气的怪兽，我会伸出手，送出一道温柔的光。它有个好听的名字，叫满月光波，能让怪兽慢慢平静下来。",
+ "eleking": "我是艾雷王。看我头上，那两只弯弯的角会转圈。它们就像雷达，能帮我探路。我的长尾巴还会放电呢！",
+ "zetton": "我是杰顿，外号叫宇宙恐龙。我能一下子从这里，移到很远的地方。还会撑开一道屏障，像给自己举起一面大盾牌。",
+ "redking": "我是雷德王。你看我的脑袋小小的，胳膊却这么粗！地上那么大的石头，我也能抱起来，扔得远远的。",
+ "z": "我是泽塔奥特曼。赛罗是我的师父。我还在学地球上的话，有时候一着急，就会把词儿用错啦！",
+ "geed": "我是捷德奥特曼。我叫小陆。变身的时候，我会拿出两颗奥特胶囊，把两位奥特战士的力量，合在一起！",
+ "mebius": "我是梦比优斯奥特曼。我的左胳膊上，有奥特之父送给我的护腕。来到地球以后，我和队友们一起，学会了怎样互相帮助。"
+},seconds={"tiga": 9.2, "zero": 8.64, "pigmon": 8.64, "ultraman": 10.0, "seven": 8.8, "taro": 9.12, "leo": 9.2, "gomora": 9.12, "baltan": 8.72, "dyna": 9.52, "gaia": 8.64, "cosmos": 10.4, "eleking": 9.04, "zetton": 10.16, "redking": 8.16, "z": 8.08, "geed": 8.72, "mebius": 9.84};</script>
+<script>'use strict';
+const el = id => document.getElementById(id);
+const icon = id => '<svg class="icon" aria-hidden="true"><use href="#i-'+id+'"/></svg>';
+const map = new Map(entries.map(p=>[p.id,p]));
+const KEY='cosmic-atlas.shelf.v1';
+const audio=el('voice'), reader=el('reader');
+let saved=new Set();
+try{
+ const list=JSON.parse(localStorage.getItem(KEY)||'[]');
+ if(Array.isArray(list)) saved=new Set(list.filter(id=>map.has(id)));
+}catch{}
+let tab='home', group='all', shown=[], queue=[], active=null, auto=false, generation=0, lastPick=null;
+const normalize=value=>value.toLowerCase().replace(/[\s·•.\-]/g,'');
+for(const p of entries) {
+ p.find=normalize([p.name,p.en,p.keywords,p.skill,p.caption,p.story,p.type,lines[p.id],p.monster?'小怪兽怪兽':'奥特英雄aoteman',p.id==='z'?'泽塔奥特曼z':''].join('|'));
+}
+// Visible portraits first, without depending on the browser's long lazy-load margin.
+const monitor='IntersectionObserver' in window?new IntersectionObserver(items=>{
+ for(const item of items){
+  if(!item.isIntersecting)continue;
+  const img=item.target;
+  monitor.unobserve(img);
+  img.src=img.dataset.src;
+ }
+},{rootMargin:'24px 0px'}):null;
+function photo(p,wait=false){
+ const path='./images/'+p.id+'.webp';
+ return '<img width="336" height="336" decoding="async" alt="" draggable="false" '+(wait&&monitor?'data-src':'src')+'="'+path+'">';
+}
+const art=(p,cls)=>'<span aria-hidden="true" class="picture '+cls+'">'+photo(p,cls==='coverPic')+'</span>';
+document.addEventListener('error',evt=>{
+ const img=evt.target;
+ if(img.tagName!=='IMG'||!img.hasAttribute('src'))return;
+ if(!img.dataset.tried){
+  img.dataset.tried='yes';
+  const src=img.src;
+  setTimeout(()=>{if(img.isConnected&&img.src===src)img.src=src+'?again=1'},700);
+ }else img.classList.add('unavailable');
+},true);
+window.addEventListener('online',()=>{
+ for(const img of document.querySelectorAll('img.unavailable')){
+  img.classList.remove('unavailable');img.src=img.src.split('?')[0];
+ }
+});
+
+function saveLabel(button,p){
+ const picked=saved.has(p.id);
+ button.setAttribute('aria-pressed',String(picked));
+ button.setAttribute('aria-label',(picked?'取消收藏':'收藏')+p.name);
+ if(button.id==='saveDetail') button.querySelector('span').textContent=picked?'已收藏':'收藏';
+}
+function refreshCount(){
+ el('savedCount').textContent=saved.size;
+ el('savedCount').hidden=!saved.size;
+}
+function paint(){
+ const wantSaved=tab==='saved';
+ for(const id of ['home','saved']){
+  const btn=el(id+'Tab');
+  if(tab===id)btn.setAttribute('aria-current','page');
+  else btn.removeAttribute('aria-current');
+ }
+ el('cover').hidden=wantSaved;
+ el('heading').textContent=wantSaved?'我的收藏':'伙伴索引';
+ refreshCount();
+ document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(group===b.dataset.filter)));
+ const query=normalize(el('search').value);
+ shown=entries.filter(p=>(!wantSaved||saved.has(p.id))&&(group==='all'||(p.monster?'monster':'hero')===group)&&(!query||p.find.includes(query)));
+ if(query){
+  const matches=shown.filter(p=>normalize(p.name+'|'+p.en).includes(query));
+  if(matches.length)shown=matches;
+ }
+ el('total').textContent=shown.length+' 位';
+ el('allListen').disabled=!shown.length;
+ el('allListen').querySelector('span').textContent=shown.length===1?'听介绍':'连续听';
+ monitor?.disconnect();
+ el('cards').innerHTML=shown.map(p=>
+ '<article class="entry'+(p.monster?' beast':'')+'"><button class="openEntry" data-open="'+p.id+'" aria-label="听'+p.name+'的介绍">'+
+ '<span class="picWrap">'+art(p,'coverPic')+'<span class="sound">'+icon('sound')+'</span></span>'+
+ '<span class="entryText"><span class="entryLine"><strong class="'+(p.name.length>6?'long':'')+'">'+p.name+'</strong><span class="tag">'+p.skill+'</span></span>'+
+ '<span class="english" lang="en">'+p.en+'</span><span class="caption">'+p.caption+'</span></span></button>'+
+ '<button class="bookmark" data-save="'+p.id+'">'+icon('save')+'</button></article>').join('');
+ if(monitor)el('cards').querySelectorAll('img[data-src]').forEach(img=>monitor.observe(img));
+ el('cards').querySelectorAll('[data-save]').forEach(b=>saveLabel(b,map.get(b.dataset.save)));
+ const first=wantSaved&&!saved.size;
+ el('empty').hidden=shown.length>0;
+ el('empty').querySelector('h3').textContent=first?'还没有收藏伙伴':'没找到这位伙伴';
+ el('empty').querySelector('p').textContent=first?'点一下插画右上角的书签，就能在这里找到他。':'换个名字，或试试搜「头镖」「放电」。';
+ el('recover').textContent=first?'去看看伙伴':'显示全部';
+}
+function selectTab(view,scroll=true){
+ tab=view;group='all';el('search').value='';paint();
+ if(scroll)window.scrollTo(0,0);
+}
+function toggle(p){
+ if(saved.has(p.id))saved.delete(p.id);else saved.add(p.id);
+ try{localStorage.setItem(KEY,JSON.stringify([...saved]))}catch{}
+ refreshCount();
+ if(reader.open)saveLabel(el('saveDetail'),active);
+ const button=document.querySelector('[data-save="'+p.id+'"]');
+ if(button) saveLabel(button,p);
+ if(tab==='saved'&&!reader.open) paint();
+}
+el('brand').onclick=el('homeTab').onclick=()=>selectTab('home');
+el('savedTab').onclick=()=>selectTab('saved');
+el('recover').onclick=()=>selectTab(tab==='saved'&&!saved.size?'home':tab,false);
+el('search').oninput=()=>{group='all';paint()};
+const narrow=matchMedia('(max-width:380px)');
+const fitHint=()=>{el('search').placeholder=narrow.matches?'搜索伙伴…':'搜索名字或本领…'};
+if(narrow.addEventListener)narrow.addEventListener('change',fitHint);else narrow.addListener(fitHint);
+fitHint();
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{group=b.dataset.filter;paint()});
+el('cards').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.save) toggle(map.get(b.dataset.save));
+ if(b.dataset.open) openPage(map.get(b.dataset.open),shown,false);
+};
+document.querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>openPage(map.get(b.dataset.feature),entries,false));
+el('random').onclick=()=>{
+ const pool=shown.length?shown:entries;
+ const options=pool.filter(p=>p!==lastPick||pool.length===1);
+ lastPick=options[Math.floor(Math.random()*options.length)];
+ openPage(lastPick,pool,false);
+};
+el('allListen').onclick=()=>{if(shown.length)openPage(shown[0],shown,shown.length>1)};
+function time(t){
+ const s=Math.floor(Math.max(0,t)||0);
+ return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+// One real HTMLAudioElement for the lifetime of the book. Always call play()
+// in the tap handler, even when the illustration or the network is slow.
+const recordings=Object.fromEntries(entries.map(p=>[p.id,'./voice/'+p.id+'.mp3']));
+let state='paused', timer=0, pendingFetch=null, blobUrl='', changed=false;
+function updateClock(){
+ if(!active)return;
+ const d=Number.isFinite(audio.duration)?audio.duration:seconds[active.id];
+ const t=audio.currentTime||0;
+ el('progress').value=d?Math.round(t/d*1000):0;
+ el('progress').setAttribute('aria-valuetext',time(t)+'，共 '+time(d));
+ el('duration').textContent=time(t)+' / '+time(d);
+ el('progress').disabled=!Number.isFinite(audio.duration)||state==='error';
+}
+function controls(){
+ const label={playing:'暂停',loading:'停止加载',ended:'再听一次',error:'重试播放',paused:'播放'}[state];
+ const b=el('playButton');
+ b.innerHTML=icon(state==='ended'||state==='error'?'replay':(state==='playing'||state==='loading')?'pause':'play');
+ b.setAttribute('aria-label',label);
+ el('playingText').textContent={playing:'正在听',loading:'加载中',ended:'听完啦',error:'点此重试',paused:audio.currentTime?'已暂停':'听我说'}[state];
+ el('sequential').setAttribute('aria-checked',String(auto));
+ el('sequential').disabled=queue.length<=1;
+ el('prev').disabled=el('next').disabled=queue.length<=1;
+ updateClock();
+}
+function clearPending(){
+ ++generation;
+ clearTimeout(timer);
+ if(pendingFetch){pendingFetch.abort();pendingFetch=null}
+}
+function pause(){
+ clearPending();
+ state='paused';
+ audio.pause();
+ el('playError').hidden=true;
+ if(active)controls();
+}
+function resetVoice(){
+ pause();
+ audio.removeAttribute('src');
+ audio.load();
+ if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=''}
+ changed=false;
+}
+function fail(message){
+ if(!active||!reader.open)return;
+ pause();
+ state='error';
+ el('playError').textContent=message;
+ el('playError').hidden=false;
+ controls();
+}
+const retryText='没能载入录音。请检查网络，再点蓝色按钮。';
+function watch(stamp){
+ clearTimeout(timer);
+ timer=setTimeout(()=>{if(stamp===generation&&active)recover(stamp)},8000);
+}
+// A few mobile connections fail the media range request. Fetch the small
+// entire clip once and let the same native player read a local blob instead.
+async function recover(stamp){
+ if(!active||stamp!==generation||pendingFetch)return;
+ if(changed){fail(retryText);return}
+ clearPending();changed=true;
+ const retry=generation, pos=audio.currentTime||0;
+ audio.pause();
+ state='loading';controls();
+ const ctl=pendingFetch=new AbortController();
+ timer=setTimeout(()=>ctl.abort(),9000);
+ try{
+  const resp=await fetch(recordings[active.id]+'?full=1',{signal:ctl.signal,cache:'reload'});
+  if(!resp.ok)throw Error('voice fetch');
+  const data=await resp.blob();
+  if(retry!==generation||!active||!reader.open||document.hidden)return;
+  pendingFetch=null;clearTimeout(timer);
+  blobUrl=URL.createObjectURL(data);
+  audio.src=blobUrl;
+  if(pos>0)audio.currentTime=pos;
+  play();
+ }catch{if(retry===generation)fail(retryText)}
+}
+function play(){
+ if(!active)return;
+ clearPending();
+ const stamp=generation;
+ el('playError').hidden=true;
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ state='loading';
+ watch(stamp);
+ const rejected=err=>{
+  if(stamp!==generation)return;
+  if(err?.name==='NotAllowedError')fail('请再点一次蓝色按钮，开始听介绍。');
+  else recover(stamp);
+ };
+ try{
+  if(!audio.hasAttribute('src'))audio.src=recordings[active.id];
+  const promise=audio.play();
+  if(promise)promise.catch(rejected);
+ }catch(err){rejected(err)}
+ controls();
+}
+function startOver(){
+ if(audio.error||state==='error'||pendingFetch)resetVoice();
+ else if(audio.readyState)audio.currentTime=0;
+ play();
+}
+function interrupt(){
+ if(active&&['loading','playing'].includes(state)){
+  if(state==='loading')resetVoice();else pause();
+ }
+}
+function shut(){
+ active=null;auto=false;
+ resetVoice();
+ if(reader.open)reader.close();
+ if(tab==='saved')paint();
+}
+el('playButton').onclick=()=>{
+ if(['loading','playing'].includes(state))interrupt();
+ else if(state==='error'||audio.ended||audio.error)startOver();
+ else play();
+};
+el('replay').onclick=startOver;
+el('progress').oninput=e=>{
+ if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value)*audio.duration/1000;
+ if(state==='ended')state='paused';
+ controls();
+};
+el('sequential').onclick=()=>{
+ auto=!auto;
+ if(auto&&audio.ended){if(queue.indexOf(active)<queue.length-1)change(1);else startOver()}
+ controls();
+};
+audio.ontimeupdate=updateClock;
+audio.ondurationchange=updateClock;
+audio.onplaying=()=>{
+ if(!active||audio.paused||pendingFetch||state==='paused'||state==='error')return;
+ clearTimeout(timer);state='playing';controls();
+};
+audio.onpause=()=>{
+ if(active&&state==='playing'&&audio.paused&&!audio.ended&&!audio.error){state='paused';controls()}
+};
+audio.onwaiting=()=>{
+ if(active&&state==='playing'&&!audio.paused){
+  state='loading';watch(generation);controls();
+ }
+};
+audio.onerror=()=>{if(active&&audio.error&&['loading','playing'].includes(state))recover(generation)};
+audio.onended=()=>{
+ if(!reader.open||!active||!audio.ended)return;
+ clearPending();
+ if(auto&&queue.indexOf(active)<queue.length-1){change(1);return}
+ auto=false;state='ended';controls();
+};
+
+function openPage(p,list,continuous){
+ resetVoice();
+ active=p;queue=list.slice();auto=!!continuous&&queue.length>1;
+ if(!reader.open)reader.showModal();
+ el('position').textContent=(queue.indexOf(p)+1)+' / '+queue.length;
+ el('personName').textContent=p.name;el('englishName').textContent=p.en;
+ el('portrait').innerHTML=photo(p);
+ el('portrait').setAttribute('aria-label',p.name+'插画');
+ el('transcript').textContent=lines[p.id];
+ el('story').textContent=p.story;
+ const extra=el('extra');
+ extra.hidden=!['tiga','zero','seven'].includes(p.id);
+ if(!extra.hidden){
+  if(p.id==='tiga')extra.innerHTML='<div class="typePlate" role="img" aria-label="迪迦的三种形态，从左往右依次为红紫相间的复合型、紫银色的空中型、红银色的强力型"></div><div class="typeLabels"><span>复合型</span><span>空中型</span><span>强力型</span></div>';
+  else extra.innerHTML='<div class="pair"><div>'+art(map.get('seven'),'')+'赛文 · 一把头镖</div><div>'+art(map.get('zero'),'')+'赛罗 · 两把头镖</div></div>';
+ }
+ el('tag').className=p.monster?'beast':'';
+ el('tag').innerHTML=icon(p.monster?'paw':'star')+p.type;
+ el('size').innerHTML=icon('size')+p.height;el('ability').textContent=p.skill;
+ el('related').innerHTML=art(map.get(p.related),'')+p.link+icon('arrow');
+ saveLabel(el('saveDetail'),p);
+ reader.scrollTop=0;
+ play();
+}
+function change(n){
+ if(!active||queue.length<2)return;
+ const i=(queue.indexOf(active)+n+queue.length)%queue.length;
+ openPage(queue[i],queue,auto);
+}
+
+el('saveDetail').onclick=()=>toggle(active);
+el('prev').onclick=()=>change(-1);el('next').onclick=()=>change(1);
+el('related').onclick=()=>{
+ const p=map.get(active.related);
+ openPage(p,queue.includes(p)?queue:entries,false);
+};
+el('return').onclick=el('closeButton').onclick=shut;
+reader.oncancel=e=>{e.preventDefault();shut()};
+reader.onclose=()=>{if(!reader.open&&active)shut()};
+
+for(const dlg of [reader,el('credits')]){
+ dlg.addEventListener('click',e=>{
+  if(e.target!==dlg)return;
+  const r=dlg.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg===reader?shut():dlg.close();
+ });
+}
+el('references').innerHTML=entries.map(p=>[p.name,p.source]).concat([
+ ['赛罗和赛文的头镖','https://www.m-78.jp/orb/movie/hero/'],
+ ['迪迦的三种形态','https://tsuburaya-prod.com/news/2510'],
+ ['捷德的胶囊','https://www.m-78.jp/geed/geed/']
+]).map(([title,url])=>'<a href="'+url+'" target="_blank" rel="noreferrer noopener">'+title+' ↗</a>').join('');
+el('about').onclick=()=>el('credits').showModal();
+el('closeCredits').onclick=()=>el('credits').close();
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='INPUT'||el('credits').open)return;
+ if(reader.open){
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();change(e.key==='ArrowRight'?1:-1)}
+ }else if(e.key==='/'){e.preventDefault();el('search').focus()}
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)interrupt()
+});
+window.addEventListener('pagehide',()=>{if(active)shut()});
+paint();
+</script>
+</body>
+</html>

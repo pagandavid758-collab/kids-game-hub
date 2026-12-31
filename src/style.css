@@ -518,3 +518,42 @@ body {
 .card-art img.b{right:10%;transform:translateY(5%) rotate(11deg)}
 .card[data-game-id=ocean] .card-art:before{content:'';position:absolute;top:18%;left:22%;width:13px;height:13px;border-radius:99px;border:2px solid #fff9;box-shadow:64px 18px 0 -4px #fff9,47px -13px 0 -5px #fffc,165px 99px 0 -2px #fffa}
 @media(max-width:525px){.shell{padding-inline:12px}.hero{margin-bottom:14px;padding:12px;gap:10px}.grid{gap:17px}.card-art{height:122px}.card-body{padding:10px 15px 14px}.card-desc{min-height:0;margin-bottom:11px}.card-art img.shark{left:10%}.card-art img.diver{right:10%}.card-art img.a{left:20%}.card-art img.b{right:20%}}
+
+/* A static book on its own shelf. No audio or full-size plates on the hub. */
+.reader {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; gap: 5%; margin: 0 0 24px;
+  background: radial-gradient(ellipse at top left,#274982,transparent 68%),#0d1d4c;
+  color: #fff; border: 4px solid #fff; border-radius: 26px;
+  box-shadow: 0 6px #223e82,0 16px 26px #10347722; text-decoration: none;
+  min-height: 150px; padding: 16px 3.5%; touch-action: manipulation;
+}
+.reader:focus-visible {outline:4px solid #1b73bf;outline-offset:5px}
+.reader-cover {position:absolute;right:0;bottom:0;z-index:-2;width:auto;height:100%;max-width:none}
+.reader::after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to right,#142961 2%,#152959ed 29%,transparent 70%)}
+.reader-info {display:grid;gap:4px;position:relative}
+.reader-label,.reader-open {display:inline-flex;gap:7px;align-items:center;font-weight:800}
+.reader-label {color:#ffdf73;font-size:15px;letter-spacing:2px}
+.reader h2 {font-size:clamp(24px,3vw,31px);line-height:1.25;letter-spacing:1px;margin:0;color:#fff8e0}
+.reader-count {font-size:15px;font-weight:600;color:#e1edff}
+.reader-open {border-radius:30px;padding:11px 21px;background:#ffdb69;color:#452809;box-shadow:0 4px #ce801f;font-size:17px}
+.reader:hover .reader-open {background:#ffe48d}
+@media(max-width:760px){
+  .reader {min-height:126px;gap:4%}
+  .reader-open {font-size:15px;padding:9px 13px}
+  .reader-count,.reader-label {font-size:13px}
+}
+@media(max-width:630px){
+  .reader {align-items:flex-start;flex-direction:column;justify-content:center;gap:9px;min-height:122px;padding:12px 14px 14px;margin-bottom:19px}
+  .reader-label {display:none}
+  .reader h2 {font-size:clamp(18px,4.8vw,24px);letter-spacing:0}
+  .reader-open {font-size:14px;padding:6px 15px}
+  .reader-open svg{width:17px;height:17px}
+  .reader-cover {height:auto;width:min(96%,347px);top:50%;bottom:auto;transform:translateY(-50%)}
+  .reader::after {background:linear-gradient(90deg,#122658 12%,#112557d9 39%,transparent 63%)}
+  .reader-count {font-size:12px}
+}
+@media(max-width:395px){
+  .reader {padding-inline:10px;min-height:109px}
+  .reader-count {font-size:11px}
+}
