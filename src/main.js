@@ -4,6 +4,44 @@ const LAST_PLAYED_KEY = 'kids-game-hub:last-played';
 
 const games = [
   {
+    id: 'ultraman-battle',
+    title: '奥特曼 · 打怪兽',
+    tag: '6 位奥特曼 · 小芽童声 · 超级必杀',
+    desc: '选迪迦、赛罗、赛文、初代、艾斯或泰罗出战，发必杀光线打跑小怪兽！',
+    href: './games/ultraman-battle/index.html',
+    bg: 'linear-gradient(135deg, #5d8bff 0%, #7d56e8 55%, #e85d99 100%)',
+    shadow: '#3e358c',
+    tagBg: '#efe8ff',
+    tagInk: '#3d2580',
+    btnBg: 'linear-gradient(180deg, #ff7b52, #e53f3c)',
+    btnShadow: '#9e2121',
+    svg: `
+      <svg viewBox="0 0 140 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="umBeam" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fffef0"/>
+            <stop offset="0.45" stop-color="#69f0ff"/>
+            <stop offset="1" stop-color="#69f0ff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect x="74" y="64" width="60" height="14" rx="7" fill="url(#umBeam)"/>
+        <circle cx="76" cy="71" r="10" fill="#fffdf0" opacity="0.9"/>
+        <path d="M52 24 C56 9 62 9 66 24 Z" fill="#eef3fa" stroke="#2a243b" stroke-width="4" stroke-linejoin="round"/>
+        <ellipse cx="59" cy="44" rx="22" ry="20" fill="#eef3fa" stroke="#2a243b" stroke-width="4.2"/>
+        <path d="M39 36 C44 26 52 28 54 38 L41 44 Z" fill="#794ee0"/>
+        <path d="M79 36 C74 26 66 28 64 38 L77 44 Z" fill="#794ee0"/>
+        <path d="M59 26 L63 34 L59 38 L55 34 Z" fill="#fff494" stroke="#2a243b" stroke-width="2"/>
+        <ellipse cx="50" cy="45" rx="6.5" ry="5" transform="rotate(-10 50 45)" fill="#fff294" stroke="#2a243b" stroke-width="2.6"/>
+        <ellipse cx="68" cy="45" rx="6.5" ry="5" transform="rotate(10 68 45)" fill="#fff294" stroke="#2a243b" stroke-width="2.6"/>
+        <path d="M43 64 H75 L71 96 H47 Z" fill="#e04040" stroke="#2a243b" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M44 82 H74 L71 96 H47 Z" fill="#794ee0"/>
+        <path d="M47 65 L59 77 L71 65" fill="none" stroke="#ffd447" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="59" cy="77" r="6" fill="#46ebff" stroke="#2a243b" stroke-width="2.8"/>
+        <path d="M114 22 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1 z" fill="#ffe44f" stroke="#7a4212" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>
+    `,
+  },
+  {
     id: 'ocean', title: '鲨鱼抓章鱼', tag: '8 关 · 6 位海洋伙伴',
     desc: '按住上浮，松手下潜。游满 8 秒，喷一团墨汁，把鲨鱼甩在后面！',
     href: './games/ocean/index.html?v=ipad4', bg: 'linear-gradient(#75efdd, #159acf 70%, #1676b6)',
