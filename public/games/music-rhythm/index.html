@@ -1,0 +1,1585 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#77d4ff" />
+<title>森林彩虹小钢琴</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffca3a'/%3E%3Crect x='12' y='24' width='8' height='26' rx='4' fill='%23ff595e'/%3E%3Crect x='22' y='20' width='8' height='30' rx='4' fill='%2352c41a'/%3E%3Crect x='32' y='18' width='8' height='32' rx='4' fill='%2318b6e8'/%3E%3Crect x='42' y='22' width='8' height='28' rx='4' fill='%239b5de5'/%3E%3C/svg%3E" />
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --font: "Yuanti SC", "Hiragino Sans GB", "PingFang SC", "Microsoft YaHei", ui-rounded, system-ui, sans-serif;
+  --ink: #4a2c16;
+  --outline: #6c3d18;
+  --top-safe: max(10px, env(safe-area-inset-top));
+  --bot-safe: max(12px, env(safe-area-inset-bottom));
+  --left-safe: max(10px, env(safe-area-inset-left));
+  --right-safe: max(10px, env(safe-area-inset-right));
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: linear-gradient(180deg, #74d3ff 0%, #c8f3ff 44%, #a8e887 64%, #7ed468 100%);
+  font-family: var(--font);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+[hidden] { display: none !important; }
+button, a {
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible, a:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Forest Scenic Backdrop */
+.scenery {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.sun {
+  position: absolute;
+  top: clamp(22px, 5dvh, 46px);
+  right: clamp(24px, 7vw, 88px);
+  width: clamp(54px, 9dvh, 84px);
+  height: clamp(54px, 9dvh, 84px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff9b0, #ffe047 68%, #ffbe26 100%);
+  box-shadow: 0 0 0 14px rgba(255, 232, 92, 0.28), 0 0 38px rgba(255, 224, 77, 0.5);
+  animation: sunPulse 4.5s ease-in-out infinite;
+}
+@keyframes sunPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 999px;
+  animation: cloudDrift 28s linear infinite;
+}
+.cloud::before, .cloud::after {
+  content: "";
+  position: absolute;
+  background: inherit;
+  border-radius: 50%;
+}
+.cloud-1 { top: 8dvh; left: 8%; width: 92px; height: 32px; animation-duration: 34s; }
+.cloud-1::before { width: 42px; height: 42px; top: -18px; left: 16px; }
+.cloud-1::after { width: 32px; height: 32px; top: -12px; left: 46px; }
+.cloud-2 { top: 15dvh; left: 54%; width: 76px; height: 26px; animation-duration: 42s; opacity: 0.82; }
+.cloud-2::before { width: 34px; height: 34px; top: -14px; left: 14px; }
+.cloud-2::after { width: 26px; height: 26px; top: -10px; left: 38px; }
+@keyframes cloudDrift {
+  0% { transform: translateX(-18vw); }
+  100% { transform: translateX(118vw); }
+}
+.hill-back {
+  position: absolute;
+  bottom: 24dvh;
+  left: -12%;
+  width: 72%;
+  height: 36dvh;
+  border-radius: 50% 50% 0 0;
+  background: #8fd97d;
+}
+.hill-right {
+  position: absolute;
+  bottom: 22dvh;
+  right: -14%;
+  width: 74%;
+  height: 34dvh;
+  border-radius: 50% 50% 0 0;
+  background: #77cc68;
+}
+.meadow-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34dvh;
+  background: linear-gradient(180deg, #6dc45a 0%, #52ab44 100%);
+}
+
+/* Main Stage Shell */
+.app {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--top-safe) var(--right-safe) var(--bot-safe) var(--left-safe);
+  gap: clamp(6px, 1.4dvh, 14px);
+}
+
+/* Top HUD Bar */
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(6px, 1.4vw, 12px);
+  flex: none;
+}
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: clamp(40px, 6dvh, 52px);
+  padding: 0 clamp(11px, 2vw, 18px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffef8 0%, #fff1c9 75%, #ffd98a 100%);
+  border: 3px solid var(--outline);
+  box-shadow: 0 4px 0 #5b2e10, 0 6px 14px rgba(55, 28, 6, 0.18), inset 0 2px 0 rgba(255,255,255,0.9);
+  font-weight: 900;
+  font-size: clamp(14px, 2vw, 18px);
+  white-space: nowrap;
+  transition: transform 0.1s ease;
+}
+.pill-btn:active {
+  transform: translateY(3px) scale(0.96);
+  box-shadow: 0 1px 0 #5b2e10;
+}
+.icon-btn {
+  width: clamp(40px, 6dvh, 52px);
+  padding: 0;
+  font-size: clamp(19px, 3dvh, 24px);
+}
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1vw, 10px);
+}
+.btn-demo {
+  background: linear-gradient(180deg, #fffef6 0%, #d8f4ff 100%);
+  color: #165e8a;
+}
+.btn-demo.playing {
+  background: linear-gradient(180deg, #ffea8a 0%, #ffb733 100%);
+  color: #6c2d08;
+}
+.btn-finish-free {
+  background: linear-gradient(180deg, #69e679 0%, #34c249 100%);
+  color: #fff;
+  text-shadow: 0 1.5px 0 rgba(20, 75, 25, 0.45);
+}
+
+/* Song / Free-Play Progress Ribbon */
+.ribbon-card {
+  flex: none;
+  margin: 0 auto;
+  width: min(820px, 100%);
+  padding: clamp(7px, 1.3dvh, 12px) clamp(12px, 2.2vw, 22px);
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(255, 254, 246, 0.96) 0%, rgba(255, 245, 214, 0.96) 100%);
+  border: 3.5px solid var(--outline);
+  box-shadow: 0 5px 0 #5b2e10, 0 10px 20px rgba(48, 25, 6, 0.16), inset 0 2px 0 #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ribbon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.song-title-badge {
+  font-size: clamp(15px, 2.4vw, 21px);
+  font-weight: 1000;
+  color: #e6582c;
+  white-space: nowrap;
+}
+.lyric-banner {
+  flex: 1;
+  text-align: center;
+  font-size: clamp(15px, 2.5vw, 22px);
+  font-weight: 900;
+  color: #4d2c12;
+  letter-spacing: 0.06em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-counter {
+  font-size: clamp(13px, 1.9vw, 17px);
+  font-weight: 900;
+  color: #7c4d24;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ribbon-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ribbon-track {
+  position: relative;
+  flex: 1;
+  height: 15px;
+  border-radius: 999px;
+  background: #ead5af;
+  border: 2px solid #8a5628;
+  box-shadow: inset 0 2px 4px rgba(70, 35, 10, 0.22);
+  overflow: visible;
+}
+.ribbon-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff595e, #ff924c, #ffca3a, #52c41a, #18b6e8, #9b5de5);
+  transition: width 0.22s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.ribbon-marker {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  transform: translate(-50%, -52%);
+  font-size: 20px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,0.22));
+  transition: left 0.22s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.ribbon-goal {
+  font-size: 19px;
+  line-height: 1;
+}
+
+/* Main Xylophone & Musicians Stage */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: min(1080px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: clamp(4px, 1dvh, 10px);
+}
+
+/* Floating notes layer */
+.notes-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 15;
+}
+.float-note {
+  position: absolute;
+  font-size: clamp(22px, 3.8dvh, 34px);
+  font-weight: 900;
+  text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(0,0,0,0.16);
+  animation: noteRise 1.15s cubic-bezier(0.18, 0.85, 0.35, 1) forwards;
+  will-change: transform, opacity;
+}
+@keyframes noteRise {
+  0%   { opacity: 0; transform: translate(-50%, 0) scale(0.55) rotate(-10deg); }
+  18%  { opacity: 1; transform: translate(-50%, -22px) scale(1.18) rotate(8deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -125px) scale(0.9) rotate(var(--rot, 16deg)); }
+}
+
+/* Xylophone Wooden Base Frame */
+.xylo-frame {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: clamp(4px, 1vw, 12px);
+  align-items: end;
+}
+
+/* Each Column = Musician + Guiding Star + Rainbow Key */
+.key-col {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* Cute Forest / Dino Musician Sitting Above Key */
+.musician-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 108px;
+  height: clamp(64px, 18dvh, 132px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: clamp(4px, 1dvh, 10px);
+  pointer-events: none;
+  z-index: 4;
+}
+.musician-svg {
+  width: 96%;
+  height: 96%;
+  overflow: visible;
+  transform-origin: 50% 92%;
+  animation: idleBreath 2.8s ease-in-out infinite;
+  animation-delay: var(--idle-delay, 0s);
+  filter: drop-shadow(0 4px 4px rgba(45, 25, 8, 0.18));
+}
+.musician-svg .eyes-happy { display: none; }
+.musician-wrap.playing .musician-svg {
+  animation: musicianJump 0.44s cubic-bezier(0.22, 1.5, 0.45, 1);
+}
+.musician-wrap.playing .musician-svg .eyes-normal { display: none; }
+.musician-wrap.playing .musician-svg .eyes-happy { display: block; }
+
+.stage.encore .musician-svg {
+  animation: encoreDance 0.52s ease-in-out infinite alternate !important;
+  animation-delay: var(--encore-delay, 0s) !important;
+}
+.stage.encore .musician-svg .eyes-normal { display: none; }
+.stage.encore .musician-svg .eyes-happy { display: block; }
+
+@keyframes idleBreath {
+  0%, 100% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(1.035) translateY(-2px); }
+}
+@keyframes musicianJump {
+  0%   { transform: scale(1.12, 0.86) translateY(3px); }
+  35%  { transform: scale(0.92, 1.12) translateY(-22px) rotate(-4deg); }
+  68%  { transform: scale(1.04, 0.96) translateY(-5px) rotate(3deg); }
+  100% { transform: scale(1, 1) translateY(0) rotate(0deg); }
+}
+@keyframes encoreDance {
+  0%   { transform: translateY(0) rotate(-8deg) scale(1.02, 0.96); }
+  100% { transform: translateY(-20px) rotate(8deg) scale(0.96, 1.08); }
+}
+
+/* Guiding Golden Star Above Next Target Key */
+.guide-star {
+  position: absolute;
+  top: clamp(-14px, -2dvh, -8px);
+  left: 50%;
+  transform: translateX(-50%) scale(0);
+  z-index: 12;
+  font-size: clamp(28px, 5.2dvh, 46px);
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 10px rgba(255, 224, 66, 0.95)) drop-shadow(0 3px 0 rgba(145, 76, 0, 0.55));
+  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.key-col.is-target .guide-star {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+  animation: starBounce 0.9s ease-in-out infinite;
+}
+.key-col.is-target .guide-star.wiggle {
+  animation: starWiggle 0.45s ease-in-out;
+}
+@keyframes starBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
+  50% { transform: translateX(-50%) translateY(-12px) scale(1.16); }
+}
+@keyframes starWiggle {
+  0%, 100% { transform: translateX(-50%) rotate(0deg) scale(1.22); }
+  25% { transform: translateX(-50%) rotate(-18deg) scale(1.28); }
+  50% { transform: translateX(-50%) rotate(18deg) scale(1.28); }
+  75% { transform: translateX(-50%) rotate(-12deg) scale(1.22); }
+}
+
+/* Wooden Xylophone Support Rails behind Keys */
+.wood-rail-top, .wood-rail-bot {
+  position: absolute;
+  left: 1%;
+  right: 1%;
+  height: clamp(14px, 2.4dvh, 22px);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #c98647 0%, #9b5d27 100%);
+  border: 3px solid #5d3210;
+  box-shadow: 0 4px 10px rgba(40, 18, 4, 0.25);
+  z-index: 1;
+  pointer-events: none;
+}
+.wood-rail-top { bottom: clamp(170px, 34dvh, 265px); }
+.wood-rail-bot { bottom: clamp(32px, 6.5dvh, 52px); }
+
+/* Glossy Rainbow Xylophone Keys */
+.xylo-key {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: calc(var(--bar-h, 52%) * 1);
+  min-height: clamp(150px, 34dvh, 290px);
+  border-radius: clamp(16px, 2.4vw, 28px);
+  border: clamp(3px, 0.4vw, 4.5px) solid var(--key-border);
+  background: linear-gradient(180deg, var(--key-light) 0%, var(--key-main) 52%, var(--key-dark) 100%);
+  box-shadow:
+    0 clamp(7px, 1.2dvh, 11px) 0 var(--key-shadow),
+    0 14px 20px rgba(40, 20, 4, 0.26),
+    inset 0 5px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(10px, 2dvh, 18px) 4px clamp(12px, 2.2dvh, 20px);
+  color: #ffffff;
+  transition: transform 0.065s ease, box-shadow 0.065s ease, filter 0.12s ease;
+  touch-action: none;
+  overflow: hidden;
+}
+/* Specular glossy strip */
+.xylo-key::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 11%;
+  right: 11%;
+  height: 22%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.48), rgba(255,255,255,0.04));
+  pointer-events: none;
+}
+/* Xylophone silver bolts */
+.bolt {
+  width: clamp(10px, 1.4vw, 15px);
+  height: clamp(10px, 1.4vw, 15px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #d9e2ec 65%, #8f9ead 100%);
+  border: 2px solid rgba(70, 35, 10, 0.45);
+  box-shadow: 0 2px 3px rgba(0,0,0,0.2);
+  pointer-events: none;
+  flex: none;
+}
+.key-labels {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+.key-num {
+  font-size: clamp(22px, 4.2vw, 40px);
+  font-weight: 1000;
+  line-height: 1;
+  text-shadow: 0 2.5px 0 rgba(70, 25, 0, 0.36);
+}
+.key-solfege {
+  font-size: clamp(13px, 2vw, 21px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  opacity: 0.96;
+  text-shadow: 0 2px 0 rgba(70, 25, 0, 0.32);
+}
+
+/* Tactile Pressed State */
+.xylo-key.pressed {
+  transform: translateY(6px) scale(0.97);
+  box-shadow:
+    0 2px 0 var(--key-shadow),
+    0 5px 10px rgba(40, 20, 4, 0.2),
+    inset 0 3px 0 rgba(255, 255, 255, 0.65);
+  filter: brightness(1.1);
+}
+
+/* Softly Pulsing Golden Halo for Target Key in Song Mode */
+.key-col.is-target .xylo-key {
+  animation: targetGlow 1.05s ease-in-out infinite;
+  box-shadow:
+    0 clamp(7px, 1.2dvh, 11px) 0 var(--key-shadow),
+    0 0 0 5px #fff59d,
+    0 0 26px 6px rgba(255, 224, 66, 0.92),
+    inset 0 5px 0 rgba(255, 255, 255, 0.72);
+}
+@keyframes targetGlow {
+  0%, 100% { filter: brightness(1.06); }
+  50% { filter: brightness(1.2); }
+}
+
+/* 8 Rainbow Key Palettes + Classic Graduated Xylophone Heights */
+.key-col[data-i="0"] { --bar-h: 62%; --key-light: #ff7c80; --key-main: #ff5258; --key-dark: #e0353c; --key-border: #871c22; --key-shadow: #9c2026; --idle-delay: 0s; --encore-delay: 0s; }
+.key-col[data-i="1"] { --bar-h: 59%; --key-light: #ffae6e; --key-main: #ff8c38; --key-dark: #e36a14; --key-border: #8a3a08; --key-shadow: #a3470b; --idle-delay: .2s; --encore-delay: .08s; }
+.key-col[data-i="2"] { --bar-h: 56%; --key-light: #ffe066; --key-main: #ffc426; --key-dark: #e39e05; --key-border: #8a5b04; --key-shadow: #a66d06; --idle-delay: .4s; --encore-delay: .16s; }
+.key-col[data-i="3"] { --bar-h: 53%; --key-light: #7be36b; --key-main: #4cc43b; --key-dark: #329e24; --key-border: #1e6115; --key-shadow: #25751b; --idle-delay: .6s; --encore-delay: .24s; }
+.key-col[data-i="4"] { --bar-h: 50%; --key-light: #5cd8ff; --key-main: #1eb4eb; --key-dark: #0f8ec4; --key-border: #0a5275; --key-shadow: #0d668f; --idle-delay: .8s; --encore-delay: .32s; }
+.key-col[data-i="5"] { --bar-h: 47%; --key-light: #7894ff; --key-main: #4868f0; --key-dark: #2c48c9; --key-border: #1c2d80; --key-shadow: #23389c; --idle-delay: 1s; --encore-delay: .4s; }
+.key-col[data-i="6"] { --bar-h: 44%; --key-light: #be8cff; --key-main: #975be8; --key-dark: #7438c7; --key-border: #482080; --key-shadow: #58289c; --idle-delay: 1.2s; --encore-delay: .48s; }
+.key-col[data-i="7"] { --bar-h: 41%; --key-light: #ff8cc2; --key-main: #ff59a5; --key-dark: #db3481; --key-border: #851a4b; --key-shadow: #9e205b; --idle-delay: 1.4s; --encore-delay: .56s; }
+
+/* Encore Celebration Banner */
+.encore-banner {
+  position: fixed;
+  top: 20dvh;
+  left: 50%;
+  transform: translateX(-50%) scale(0.8);
+  z-index: 25;
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff595e, #ffca3a, #4cd964, #18b6e8, #9b5de5);
+  border: 4px solid #fff;
+  color: #fff;
+  font-size: clamp(20px, 4vw, 32px);
+  font-weight: 1000;
+  text-shadow: 0 2.5px 0 rgba(70, 20, 0, 0.5);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.2, 1.5, 0.4, 1);
+  white-space: nowrap;
+}
+.encore-banner.show {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* Overlays & Modals */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(14px, var(--top-safe)) max(14px, var(--right-safe)) max(14px, var(--bot-safe)) max(14px, var(--left-safe));
+  background: rgba(24, 62, 84, 0.42);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.card-panel {
+  width: min(740px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #fffef9 0%, #fff4d6 100%);
+  border: 5px solid var(--outline);
+  border-radius: 34px;
+  padding: clamp(16px, 3dvh, 26px) clamp(14px, 3vw, 28px);
+  box-shadow: 0 10px 0 #5b2e10, 0 22px 44px rgba(24, 14, 4, 0.34), inset 0 4px 0 #fff;
+  text-align: center;
+}
+.panel-title {
+  margin: 0 0 6px;
+  font-size: clamp(24px, 4.8vw, 38px);
+  font-weight: 1000;
+  color: #f05a32;
+  letter-spacing: 0.04em;
+  text-shadow: 0 3px 0 #fff, 0 5px 0 rgba(108, 58, 22, 0.22);
+}
+.panel-sub {
+  margin: 0 0 clamp(12px, 2.2dvh, 18px);
+  font-size: clamp(14px, 2.1vw, 18px);
+  color: #7b4e27;
+  font-weight: 800;
+}
+
+/* Song Picker Grid */
+.song-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(9px, 1.8vw, 14px);
+  margin-bottom: 14px;
+}
+.song-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(12px, 2dvh, 16px) clamp(12px, 2vw, 18px);
+  border-radius: 22px;
+  background: #ffffff;
+  border: 3.5px solid #dec08e;
+  box-shadow: 0 5px 0 #c9a26b;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.song-card:hover { background: #fffdf4; border-color: #ff9c38; }
+.song-card:active { transform: translateY(3px) scale(0.97); }
+.song-card.free-card {
+  grid-column: 1 / -1;
+  background: linear-gradient(90deg, #fff6f8 0%, #fffbe6 50%, #edfaff 100%);
+  border-color: #ff8fb8;
+  box-shadow: 0 5px 0 #d96b96;
+}
+.song-icon {
+  font-size: clamp(28px, 4.5vw, 38px);
+  line-height: 1;
+  flex: none;
+}
+.song-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.song-name {
+  font-size: clamp(16px, 2.5vw, 21px);
+  font-weight: 1000;
+  color: #4a2a14;
+}
+.song-desc {
+  font-size: clamp(12px, 1.8vw, 15px);
+  font-weight: 800;
+  color: #82572d;
+}
+.song-done-tag {
+  margin-left: auto;
+  font-size: 20px;
+  flex: none;
+}
+
+.start-home-row {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+.subtle-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #7c4f26;
+  background: rgba(124, 79, 38, 0.1);
+}
+
+/* Calm Finish Modal */
+.medal-hero {
+  font-size: clamp(54px, 10dvh, 80px);
+  line-height: 1.05;
+  margin-bottom: 6px;
+  animation: medalBob 1.6s ease-in-out infinite;
+}
+@keyframes medalBob {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-8px) rotate(4deg); }
+}
+.rest-box {
+  margin: 14px auto 20px;
+  max-width: 480px;
+  padding: 13px 18px;
+  border-radius: 20px;
+  background: #eaf9ff;
+  border: 3px solid #8bd4f5;
+  color: #1f5c7a;
+  font-size: clamp(16px, 2.6vw, 21px);
+  font-weight: 900;
+  line-height: 1.45;
+}
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 164px;
+  min-height: 58px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 4px solid var(--outline);
+  font-size: clamp(17px, 2.6vw, 21px);
+  font-weight: 900;
+  box-shadow: 0 6px 0 #5b2e10, inset 0 3px 0 rgba(255,255,255,0.45);
+  transition: transform 0.1s ease;
+}
+.modal-btn:active { transform: translateY(4px) scale(0.97); }
+.modal-btn-home {
+  background: linear-gradient(180deg, #fffef6 0%, #ffe6a3 100%);
+  color: #5b3112;
+}
+.modal-btn-again {
+  background: linear-gradient(180deg, #5ce36c 0%, #2fc245 70%, #229e36 100%);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(20, 75, 25, 0.45);
+}
+
+/* Portrait phone adaptation so all 8 keys & musicians stay super easy to tap */
+@media (max-width: 600px) {
+  .song-grid { grid-template-columns: 1fr; }
+  .xylo-frame { gap: 4px; }
+  .xylo-key {
+    border-radius: 14px;
+    padding: 8px 2px 10px;
+    min-height: clamp(170px, 39dvh, 260px);
+  }
+  .key-num { font-size: 20px; }
+  .key-solfege { font-size: 11px; }
+  .musician-wrap { height: clamp(54px, 13dvh, 88px); }
+  .ribbon-card { padding: 7px 11px; }
+  .pill-btn { padding: 0 10px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<!-- Forest Sunny Backdrop -->
+<div class="scenery" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud cloud-1"></div>
+  <div class="cloud cloud-2"></div>
+  <div class="hill-back"></div>
+  <div class="hill-right"></div>
+  <div class="meadow-floor"></div>
+</div>
+
+<div class="app">
+  <!-- Top HUD -->
+  <header class="hud">
+    <a id="hub-home-fab" class="pill-btn" href="../../index.html" aria-label="返回小游戏乐园">🏠 乐园</a>
+
+    <div class="hud-right">
+      <button class="pill-btn btn-demo" id="demoBtn" type="button" hidden>🎧 听示范</button>
+      <button class="pill-btn btn-finish-free" id="finishFreeBtn" type="button" hidden>✨ 完成演奏</button>
+      <button class="pill-btn" id="switchSongBtn" type="button">🎵 换歌</button>
+      <button class="pill-btn icon-btn" id="muteBtn" type="button" aria-pressed="false" aria-label="声音开关" title="声音开关">🔊</button>
+    </div>
+  </header>
+
+  <!-- Note / Free-Play Progress Ribbon -->
+  <section class="ribbon-card" aria-label="演奏进度">
+    <div class="ribbon-top">
+      <span class="song-title-badge" id="songTitleBadge">⭐ 《小星星》</span>
+      <span class="lyric-banner" id="lyricBanner">跟着亮闪闪的小星星弹琴吧！</span>
+      <span class="note-counter" id="noteCounter">🎵 0 / 42</span>
+    </div>
+    <div class="ribbon-bar-row">
+      <div class="ribbon-track">
+        <div class="ribbon-fill" id="ribbonFill"></div>
+        <span class="ribbon-marker" id="ribbonMarker" aria-hidden="true">⭐</span>
+      </div>
+      <span class="ribbon-goal" id="ribbonGoal" aria-hidden="true">🌈</span>
+    </div>
+  </section>
+
+  <!-- Main Stage: 8 Musicians + 8 Giant Rainbow Xylophone Keys -->
+  <main class="stage" id="stage">
+    <div class="notes-layer" id="notesLayer" aria-hidden="true"></div>
+    <div class="wood-rail-top" aria-hidden="true"></div>
+    <div class="wood-rail-bot" aria-hidden="true"></div>
+    <div class="xylo-frame" id="xyloFrame" role="group" aria-label="八音彩虹小钢琴琴键"></div>
+  </main>
+</div>
+
+<div class="encore-banner" id="encoreBanner" aria-live="polite">🎉 小伙伴们一起跳舞庆祝啦！🎶</div>
+
+<!-- Song / Mode Picker Overlay -->
+<div class="overlay" id="songOverlay" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <div class="card-panel">
+    <h1 class="panel-title" id="pickerTitle">森林彩虹小钢琴</h1>
+    <p class="panel-sub">选一首喜欢的歌，跟着闪亮的小星星慢慢弹吧！</p>
+
+    <div class="song-grid" id="songGrid"></div>
+
+    <div class="start-home-row">
+      <a class="subtle-link" href="../../index.html">🏠 返回小游戏乐园</a>
+    </div>
+  </div>
+</div>
+
+<!-- Calm Ending Modal -->
+<div class="overlay" id="finishOverlay" role="dialog" aria-modal="true" aria-labelledby="finishTitle" hidden>
+  <div class="card-panel">
+    <div class="medal-hero" aria-hidden="true">🌟</div>
+    <h2 class="panel-title" id="finishTitle">演奏完成啦！</h2>
+    <p class="panel-sub" id="finishSubtitle">《小星星》弹得真好听！</p>
+    <div class="rest-box">小小音乐家太棒啦！拍拍手休息一下吧 👏💧</div>
+    <div class="modal-actions">
+      <a class="modal-btn modal-btn-home" href="../../index.html">🏠 换一个玩</a>
+      <button class="modal-btn modal-btn-again" id="playAgainBtn" type="button">🔄 再弹一首</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== 8 RAINBOW KEYS (C4..C5) ==================== */
+  const KEYS = [
+    { idx: 0, num: '1', solfege: 'Do',  note: 'C4', freq: 261.63, color: '#ff595e', name: '小绿恐龙' },
+    { idx: 1, num: '2', solfege: 'Re',  note: 'D4', freq: 293.66, color: '#ff924c', name: '小橘狐狸' },
+    { idx: 2, num: '3', solfege: 'Mi',  note: 'E4', freq: 329.63, color: '#ffca3a', name: '小黄小鸡' },
+    { idx: 3, num: '4', solfege: 'Fa',  note: 'F4', freq: 349.23, color: '#52c41a', name: '小青蛙'   },
+    { idx: 4, num: '5', solfege: 'Sol', note: 'G4', freq: 392.00, color: '#18b6e8', name: '小蓝恐龙' },
+    { idx: 5, num: '6', solfege: 'La',  note: 'A4', freq: 440.00, color: '#4868f0', name: '小紫猫头鹰' },
+    { idx: 6, num: '7', solfege: 'Si',  note: 'B4', freq: 493.88, color: '#9b5de5', name: '小棕熊'   },
+    { idx: 7, num: '8', solfege: "Do'", note: 'C5', freq: 523.25, color: '#ff5ca8', name: '小粉兔'   }
+  ];
+
+  /* ==================== 8 ADORABLE CUSTOM SVG FOREST/DINO MUSICIANS ==================== */
+  const MUSICIAN_SVGS = [
+    // 0: 小绿恐龙 (Baby Green T-Rex)
+    `<svg class="musician-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M18 76 Q6 68 16 56 L30 68 Z" fill="#4cc752" stroke="#235c26" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="50" cy="68" rx="26" ry="24" fill="#5fd965" stroke="#235c26" stroke-width="4"/>
+      <ellipse cx="50" cy="74" rx="15" ry="14" fill="#d9ffba"/>
+      <path d="M35 28 L41 18 L47 26 L53 16 L59 26 L65 19 L68 30" fill="#ffca3a" stroke="#235c26" stroke-width="3.2" stroke-linejoin="round"/>
+      <circle cx="50" cy="44" r="24" fill="#5fd965" stroke="#235c26" stroke-width="4"/>
+      <g class="eyes-normal"><circle cx="41" cy="42" r="4" fill="#2d1e12"/><circle cx="59" cy="42" r="4" fill="#2d1e12"/><circle cx="42.5" cy="40.5" r="1.4" fill="#fff"/><circle cx="60.5" cy="40.5" r="1.4" fill="#fff"/></g>
+      <g class="eyes-happy"><path d="M36 43 Q41 37 46 43" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/><path d="M54 43 Q59 37 64 43" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/></g>
+      <ellipse cx="34" cy="49" rx="4.5" ry="2.8" fill="#ff8fa3" opacity="0.75"/>
+      <ellipse cx="66" cy="49" rx="4.5" ry="2.8" fill="#ff8fa3" opacity="0.75"/>
+      <path d="M44 52 Q50 58 56 52" fill="none" stroke="#2d1e12" stroke-width="3" stroke-linecap="round"/>
+      <path d="M42 66 L50 70 L58 66 L58 74 L50 70 L42 74 Z" fill="#ff595e" stroke="#235c26" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`,
+
+    // 1: 小橘狐狸 (Little Orange Fox)
+    `<svg class="musician-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <ellipse cx="50" cy="72" rx="23" ry="20" fill="#ff8e3c" stroke="#6c310a" stroke-width="4"/>
+      <ellipse cx="50" cy="75" rx="13" ry="13" fill="#fff3d6"/>
+      <path d="M24 38 L22 14 L43 27 Z" fill="#ff8e3c" stroke="#6c310a" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M76 38 L78 14 L57 27 Z" fill="#ff8e3c" stroke="#6c310a" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M27 33 L26 20 L38 28 Z" fill="#ffe1b5"/>
+      <path d="M73 33 L74 20 L62 28 Z" fill="#ffe1b5"/>
+      <ellipse cx="50" cy="46" rx="27" ry="22" fill="#ff8e3c" stroke="#6c310a" stroke-width="4"/>
+      <path d="M25 50 Q38 44 50 56 Q62 44 75 50 Q70 67 50 67 Q30 67 25 50 Z" fill="#fff5df"/>
+      <g class="eyes-normal"><circle cx="40" cy="44" r="3.8" fill="#2d1e12"/><circle cx="60" cy="44" r="3.8" fill="#2d1e12"/><circle cx="41.3" cy="42.6" r="1.3" fill="#fff"/><circle cx="61.3" cy="42.6" r="1.3" fill="#fff"/></g>
+      <g class="eyes-happy"><path d="M35 45 Q40 39 45 45" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/><path d="M55 45 Q60 39 65 45" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/></g>
+      <ellipse cx="50" cy="52" rx="4" ry="3" fill="#4a2511"/>
+      <path d="M45 58 Q50 62 55 58" fill="none" stroke="#4a2511" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>`,
+
+    // 2: 小黄小鸡 (Plump Sunny Chick)
+    `<svg class="musician-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M47 20 Q42 10 51 14 Q57 8 56 20" fill="#ffd43b" stroke="#7c5206" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="22" cy="64" rx="10" ry="14" transform="rotate(24 22 64)" fill="#ffca28" stroke="#7c5206" stroke-width="3.8"/>
+      <ellipse cx="78" cy="64" rx="10" ry="14" transform="rotate(-24 78 64)" fill="#ffca28" stroke="#7c5206" stroke-width="3.8"/>
+      <ellipse cx="50" cy="58" rx="29" ry="32" fill="#ffe14d" stroke="#7c5206" stroke-width="4"/>
+      <ellipse cx="50" cy="70" rx="17" ry="15" fill="#fff7bf"/>
+      <g class="eyes-normal"><circle cx="40" cy="48" r="4" fill="#2d1e12"/><circle cx="60" cy="48" r="4" fill="#2d1e12"/><circle cx="41.4" cy="46.5" r="1.4" fill="#fff"/><circle cx="61.4" cy="46.5" r="1.4" fill="#fff"/></g>
+      <g class="eyes-happy"><path d="M35 49 Q40 43 45 49" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/><path d="M55 49 Q60 43 65 49" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/></g>
+      <ellipse cx="32" cy="55" rx="5" ry="3" fill="#ff8f8f" opacity="0.72"/>
+      <ellipse cx="68" cy="55" rx="5" ry="3" fill="#ff8f8f" opacity="0.72"/>
+      <path d="M44 55 L56 55 L50 64 Z" fill="#ff7b29" stroke="#7c5206" stroke-width="2.6" stroke-linejoin="round"/>
+    </svg>`,
+
+    // 3: 小青蛙 (Smiling Little Frog)
+    `<svg class="musician-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <ellipse cx="50" cy="70" rx="26" ry="22" fill="#63d455" stroke="#1f5e20" stroke-width="4"/>
+      <ellipse cx="50" cy="74" rx="16" ry="13" fill="#e2ffbf"/>
+      <circle cx="34" cy="30" r="12" fill="#63d455" stroke="#1f5e20" stroke-width="4"/>
+      <circle cx="66" cy="30" r="12" fill="#63d455" stroke="#1f5e20" stroke-width="4"/>
+      <ellipse cx="50" cy="50" rx="29" ry="21" fill="#63d455" stroke="#1f5e20" stroke-width="4"/>
+      <circle cx="34" cy="30" r="7" fill="#fff"/>
+      <circle cx="66" cy="30" r="7" fill="#fff"/>
+      <g class="eyes-normal"><circle cx="34" cy="30" r="3.8" fill="#222"/><circle cx="66" cy="30" r="3.8" fill="#222"/></g>
+      <g class="eyes-happy"><path d="M30 31 Q34 26 38 31" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/><path d="M62 31 Q66 26 70 31" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/></g>
+      <ellipse cx="30" cy="52" rx="5.5" ry="3.2" fill="#ff8fa3" opacity="0.78"/>
+      <ellipse cx="70" cy="52" rx="5.5" ry="3.2" fill="#ff8fa3" opacity="0.78"/>
+      <path d="M38 51 Q50 62 62 51" fill="none" stroke="#1f5e20" stroke-width="3.4" stroke-linecap="round"/>
+    </svg>`,
+
+    // 4: 小蓝恐龙 (Baby Blue Stego Dino)
+    `<svg class="musician-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <polygon points="35,28 43,14 50,26" fill="#47e0ff" stroke="#134e6f" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="50,26 59,14 66,28" fill="#ffe047" stroke="#134e6f" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse cx="50" cy="70" rx="25" ry="22" fill="#38bdf8" stroke="#134e6f" stroke-width="4"/>
+      <ellipse cx="50" cy="74" rx="15" ry="13" fill="#d9f6ff"/>
+      <circle cx="50" cy="46" r="24" fill="#38bdf8" stroke="#134e6f" stroke-width="4"/>
+      <g class="eyes-normal"><circle cx="41" cy="44" r="4" fill="#1e293b"/><circle cx="59" cy="44" r="4" fill="#1e293b"/><circle cx="42.4" cy="42.5" r="1.4" fill="#fff"/><circle cx="60.4" cy="42.5" r="1.4" fill="#fff"/></g>
+      <g class="eyes-happy"><path d="M36 45 Q41 39 46 45" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/><path d="M54 45 Q59 39 64 45" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/></g>
+      <ellipse cx="33" cy="51" rx="4.5" ry="2.8" fill="#ff9eb5" opacity="0.8"/>
+      <ellipse cx="67" cy="51" rx="4.5" ry="2.8" fill="#ff9eb5" opacity="0.8"/>
+      <path d="M43 54 Q50 60 57 54" fill="none" stroke="#134e6f" stroke-width="3" stroke-linecap="round"/>
+    </svg>`,
+
+    // 5: 小紫猫头鹰 (Cute Little Owl)
+    `<svg class="musician-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M26 30 L22 14 L38 24 Z" fill="#8860f0" stroke="#3c2378" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M74 30 L78 14 L62 24 Z" fill="#8860f0" stroke="#3c2378" stroke-width="3.8" stroke-linejoin="round"/>
+      <ellipse cx="50" cy="58" rx="29" ry="33" fill="#9a72ff" stroke="#3c2378" stroke-width="4"/>
+      <ellipse cx="50" cy="72" rx="18" ry="16" fill="#f2e8ff"/>
+      <circle cx="38" cy="44" r="12" fill="#fff" stroke="#3c2378" stroke-width="3.2"/>
+      <circle cx="62" cy="44" r="12" fill="#fff" stroke="#3c2378" stroke-width="3.2"/>
+      <g class="eyes-normal"><circle cx="39" cy="44" r="5" fill="#2d1e12"/><circle cx="61" cy="44" r="5" fill="#2d1e12"/><circle cx="40.5" cy="42.2" r="1.8" fill="#fff"/><circle cx="62.5" cy="42.2" r="1.8" fill="#fff"/></g>
+      <g class="eyes-happy"><path d="M33 45 Q38 39 43 45" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/><path d="M57 45 Q62 39 67 45" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/></g>
+      <polygon points="45,51 55,51 50,59" fill="#ffbe26" stroke="#3c2378" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>`,
+
+    // 6: 小棕小熊 (Cozy Little Bear)
+    `<svg class="musician-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="28" cy="27" r="11" fill="#c9844b" stroke="#5c3114" stroke-width="4"/>
+      <circle cx="72" cy="27" r="11" fill="#c9844b" stroke="#5c3114" stroke-width="4"/>
+      <circle cx="28" cy="27" r="5.5" fill="#ffd9b3"/>
+      <circle cx="72" cy="27" r="5.5" fill="#ffd9b3"/>
+      <ellipse cx="50" cy="70" rx="25" ry="22" fill="#c9844b" stroke="#5c3114" stroke-width="4"/>
+      <ellipse cx="50" cy="74" rx="15" ry="13" fill="#ffe4c4"/>
+      <circle cx="50" cy="46" r="24" fill="#c9844b" stroke="#5c3114" stroke-width="4"/>
+      <ellipse cx="50" cy="53" rx="12" ry="9" fill="#ffe6cc"/>
+      <g class="eyes-normal"><circle cx="40" cy="43" r="3.8" fill="#2d1e12"/><circle cx="60" cy="43" r="3.8" fill="#2d1e12"/><circle cx="41.2" cy="41.6" r="1.3" fill="#fff"/><circle cx="61.2" cy="41.6" r="1.3" fill="#fff"/></g>
+      <g class="eyes-happy"><path d="M35 44 Q40 38 45 44" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/><path d="M55 44 Q60 38 65 44" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/></g>
+      <ellipse cx="50" cy="50" rx="4.2" ry="3" fill="#4a2511"/>
+      <path d="M45 56 Q50 60 55 56" fill="none" stroke="#4a2511" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>`,
+
+    // 7: 小粉小兔 (Sweet Pink Bunny)
+    `<svg class="musician-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <ellipse cx="37" cy="22" rx="8" ry="19" transform="rotate(-10 37 22)" fill="#ff9cc8" stroke="#7d2450" stroke-width="4"/>
+      <ellipse cx="63" cy="22" rx="8" ry="19" transform="rotate(10 63 22)" fill="#ff9cc8" stroke="#7d2450" stroke-width="4"/>
+      <ellipse cx="37" cy="23" rx="3.8" ry="12" transform="rotate(-10 37 23)" fill="#ffd8ea"/>
+      <ellipse cx="63" cy="23" rx="3.8" ry="12" transform="rotate(10 63 23)" fill="#ffd8ea"/>
+      <ellipse cx="50" cy="72" rx="23" ry="20" fill="#ff9cc8" stroke="#7d2450" stroke-width="4"/>
+      <ellipse cx="50" cy="75" rx="13" ry="12" fill="#fff0f7"/>
+      <circle cx="50" cy="49" r="22" fill="#ff9cc8" stroke="#7d2450" stroke-width="4"/>
+      <g class="eyes-normal"><circle cx="41" cy="47" r="3.8" fill="#2d1e12"/><circle cx="59" cy="47" r="3.8" fill="#2d1e12"/><circle cx="42.2" cy="45.6" r="1.3" fill="#fff"/><circle cx="60.2" cy="45.6" r="1.3" fill="#fff"/></g>
+      <g class="eyes-happy"><path d="M36 48 Q41 42 46 48" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/><path d="M54 48 Q59 42 64 48" fill="none" stroke="#2d1e12" stroke-width="3.5" stroke-linecap="round"/></g>
+      <ellipse cx="34" cy="54" rx="4.5" ry="2.6" fill="#ff5994" opacity="0.5"/>
+      <ellipse cx="66" cy="54" rx="4.5" ry="2.6" fill="#ff5994" opacity="0.5"/>
+      <polygon points="47,53 53,53 50,57" fill="#ff5994"/>
+      <path d="M45 59 Q50 63 55 59" fill="none" stroke="#7d2450" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>`
+  ];
+
+  /* ==================== 5 SELECTABLE SONGS & MODES ==================== */
+  // Note indices are 0..7 corresponding to C4..C5 (1..8)
+  const SONGS = [
+    {
+      id: 'twinkle',
+      icon: '⭐',
+      title: '《小星星》',
+      desc: '经典摇篮曲 · 42个音符',
+      mode: 'song',
+      phrases: [
+        { lyric: '一闪一闪亮晶晶', notes: [0,0,4,4,5,5,4] },
+        { lyric: '满天都是小星星', notes: [3,3,2,2,1,1,0] },
+        { lyric: '挂在天空放光明', notes: [4,4,3,3,2,2,1] },
+        { lyric: '好像许多小眼睛', notes: [4,4,3,3,2,2,1] },
+        { lyric: '一闪一闪亮晶晶', notes: [0,0,4,4,5,5,4] },
+        { lyric: '满天都是小星星', notes: [3,3,2,2,1,1,0] }
+      ]
+    },
+    {
+      id: 'tigers',
+      icon: '🐯',
+      title: '《两只老虎》',
+      desc: '欢快儿歌 · 32个音符',
+      mode: 'song',
+      phrases: [
+        { lyric: '两只老虎', notes: [0,1,2,0] },
+        { lyric: '两只老虎', notes: [0,1,2,0] },
+        { lyric: '跑得快', notes: [2,3,4] },
+        { lyric: '跑得快', notes: [2,3,4] },
+        { lyric: '一只没有耳朵', notes: [4,5,4,3,2,0] },
+        { lyric: '一只没有尾巴', notes: [4,5,4,3,2,0] },
+        { lyric: '真奇怪', notes: [2,1,0] },
+        { lyric: '真奇怪', notes: [2,1,0] }
+      ]
+    },
+    {
+      id: 'bee',
+      icon: '🐝',
+      title: '《小蜜蜂》',
+      desc: '勤劳小蜜蜂 · 49个音符',
+      mode: 'song',
+      phrases: [
+        { lyric: '嗡嗡嗡', notes: [4,2,2] },
+        { lyric: '嗡嗡嗡', notes: [3,1,1] },
+        { lyric: '大家一起勤做工', notes: [0,1,2,3,4,4,4] },
+        { lyric: '来匆匆', notes: [4,2,2] },
+        { lyric: '去匆匆', notes: [3,1,1] },
+        { lyric: '做工兴味浓', notes: [0,2,4,4,2] },
+        { lyric: '天暖花好不做工', notes: [1,1,1,1,1,2,3] },
+        { lyric: '将来哪里好过冬', notes: [2,2,2,2,2,3,4] },
+        { lyric: '嗡嗡嗡', notes: [4,2,2] },
+        { lyric: '嗡嗡嗡', notes: [3,1,1] },
+        { lyric: '别学懒惰虫', notes: [0,2,4,4,0] }
+      ]
+    },
+    {
+      id: 'birthday',
+      icon: '🎂',
+      title: '《生日快乐》',
+      desc: '温馨祝福曲 · 25个音符',
+      mode: 'song',
+      // Concert-accurate F major on keys C4..C5: key 7 gently uses Bb4 (466.16 Hz)
+      flatSeventh: true,
+      phrases: [
+        { lyric: '祝你生日快乐', notes: [0,0,1,0,3,2] },
+        { lyric: '祝你生日快乐', notes: [0,0,1,0,4,3] },
+        { lyric: '祝你生日快乐呀', notes: [0,0,7,5,3,2,1] },
+        { lyric: '祝你生日快乐', notes: [6,6,5,3,4,3] }
+      ]
+    },
+    {
+      id: 'free',
+      icon: '🎵',
+      title: '自由演奏',
+      desc: '随心弹奏彩虹琴 · 60秒阳光小音乐会',
+      mode: 'free'
+    }
+  ];
+
+  // Flatten phrases into sequential note objects for Song Mode
+  function flattenSong(song) {
+    if (song.mode !== 'song') return [];
+    const list = [];
+    for (const p of song.phrases) {
+      for (let i = 0; i < p.notes.length; i++) {
+        list.push({ keyIndex: p.notes[i], lyric: p.lyric });
+      }
+    }
+    return list;
+  }
+
+  /* ==================== WARM MARIMBA / GLOCKENSPIEL WEB AUDIO ENGINE ==================== */
+  const AudioEngine = (() => {
+    let ctx = null;
+    let masterGain = null;
+    let muted = false;
+
+    function ensure() {
+      if (muted) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-16, ctx.currentTime);
+        comp.knee.setValueAtTime(18, ctx.currentTime);
+        comp.ratio.setValueAtTime(6, ctx.currentTime);
+        comp.attack.setValueAtTime(0.004, ctx.currentTime);
+        comp.release.setValueAtTime(0.15, ctx.currentTime);
+
+        masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(0.85, ctx.currentTime);
+        masterGain.connect(comp);
+        comp.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    // Studio-warm Marimba + Glockenspiel shimmer (pure sine + gentle harmonic overtones + soft wooden mallet tap)
+    function playNote(freq, delay = 0, strength = 1.0) {
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime + delay;
+
+      // 1) Warm Fundamental (sine)
+      const osc1 = c.createOscillator();
+      const gain1 = c.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      gain1.gain.setValueAtTime(0.0001, now);
+      gain1.gain.linearRampToValueAtTime(0.36 * strength, now + 0.007);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+      osc1.connect(gain1);
+      gain1.connect(masterGain);
+      osc1.start(now);
+      osc1.stop(now + 1.2);
+
+      // 2) Soft Octave Shimmer (2nd harmonic, glockenspiel warmth)
+      const osc2 = c.createOscillator();
+      const gain2 = c.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      gain2.gain.setValueAtTime(0.0001, now);
+      gain2.gain.linearRampToValueAtTime(0.11 * strength, now + 0.005);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      osc2.connect(gain2);
+      gain2.connect(masterGain);
+      osc2.start(now);
+      osc2.stop(now + 0.46);
+
+      // 3) Subtle Wooden Bar Resonance (~3.98x, quick decay)
+      const osc3 = c.createOscillator();
+      const gain3 = c.createGain();
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(freq * 3.98, now);
+      gain3.gain.setValueAtTime(0.0001, now);
+      gain3.gain.linearRampToValueAtTime(0.045 * strength, now + 0.004);
+      gain3.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+      osc3.connect(gain3);
+      gain3.connect(masterGain);
+      osc3.start(now);
+      osc3.stop(now + 0.16);
+
+      // 4) Soft Percussive Mallet Click (gentle warm triangle thump, 20ms)
+      const mallet = c.createOscillator();
+      const mGain = c.createGain();
+      mallet.type = 'triangle';
+      mallet.frequency.setValueAtTime(freq * 2.5, now);
+      mallet.frequency.exponentialRampToValueAtTime(freq * 1.05, now + 0.022);
+      mGain.gain.setValueAtTime(0.0001, now);
+      mGain.gain.linearRampToValueAtTime(0.08 * strength, now + 0.003);
+      mGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
+      mallet.connect(mGain);
+      mGain.connect(masterGain);
+      mallet.start(now);
+      mallet.stop(now + 0.032);
+    }
+
+    function playEncoreFanfare() {
+      // Joyful rainbow glissando up the xylophone + warm C major chord!
+      KEYS.forEach((k, i) => {
+        playNote(k.freq, i * 0.075, 0.72);
+      });
+      // Sparkly finishing chord at 0.85s & 1.55s
+      [261.63, 329.63, 392.00, 523.25].forEach((f) => {
+        playNote(f, 0.82, 0.65);
+        playNote(f, 1.55, 0.7);
+      });
+    }
+
+    return {
+      isMuted: () => muted,
+      setMuted(v) { muted = !!v; },
+      unlock() { ensure(); },
+      playNote,
+      playEncoreFanfare
+    };
+  })();
+
+  /* ==================== DOM REFERENCES ==================== */
+  const stage = document.getElementById('stage');
+  const xyloFrame = document.getElementById('xyloFrame');
+  const notesLayer = document.getElementById('notesLayer');
+  const songTitleBadge = document.getElementById('songTitleBadge');
+  const lyricBanner = document.getElementById('lyricBanner');
+  const noteCounter = document.getElementById('noteCounter');
+  const ribbonFill = document.getElementById('ribbonFill');
+  const ribbonMarker = document.getElementById('ribbonMarker');
+  const ribbonGoal = document.getElementById('ribbonGoal');
+  const demoBtn = document.getElementById('demoBtn');
+  const finishFreeBtn = document.getElementById('finishFreeBtn');
+  const switchSongBtn = document.getElementById('switchSongBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const encoreBanner = document.getElementById('encoreBanner');
+  const songOverlay = document.getElementById('songOverlay');
+  const songGrid = document.getElementById('songGrid');
+  const finishOverlay = document.getElementById('finishOverlay');
+  const finishTitle = document.getElementById('finishTitle');
+  const finishSubtitle = document.getElementById('finishSubtitle');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+
+  /* ==================== STATE ==================== */
+  let activeSong = SONGS[0];
+  let songNotes = [];
+  let notePos = 0;
+  let completedSongs = new Set();
+  let isEncore = false;
+  let demoTimers = [];
+  let isDemoPlaying = false;
+
+  // Free-play 60-second gentle sun session timer
+  const FREE_PLAY_SECONDS = 60;
+  let freeElapsed = 0;
+  let freeInterval = null;
+  let freeNotesTapped = 0;
+
+  const colEls = [];
+  const keyEls = [];
+  const musicianEls = [];
+  const starEls = [];
+
+  /* ==================== BUILD 8 RAINBOW KEYS + 8 MUSICIANS ==================== */
+  function buildXylophone() {
+    xyloFrame.innerHTML = '';
+    KEYS.forEach((k, i) => {
+      const col = document.createElement('div');
+      col.className = 'key-col';
+      col.setAttribute('data-i', String(i));
+
+      const star = document.createElement('div');
+      star.className = 'guide-star';
+      star.setAttribute('aria-hidden', 'true');
+      star.textContent = '⭐';
+
+      const mWrap = document.createElement('div');
+      mWrap.className = 'musician-wrap';
+      mWrap.innerHTML = MUSICIAN_SVGS[i];
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'xylo-key';
+      btn.setAttribute('data-index', String(i));
+      btn.setAttribute('aria-label', `${k.num} ${k.solfege} ${k.name}`);
+      btn.innerHTML = `
+        <span class="bolt" aria-hidden="true"></span>
+        <span class="key-labels">
+          <span class="key-num">${k.num}</span>
+          <span class="key-solfege">${k.solfege}</span>
+        </span>
+        <span class="bolt" aria-hidden="true"></span>
+      `;
+
+      // Multi-touch friendly Pointer Events!
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        stopDemo();
+        pressKey(i, true);
+      });
+      const release = () => btn.classList.remove('pressed');
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+
+      col.appendChild(star);
+      col.appendChild(mWrap);
+      col.appendChild(btn);
+      xyloFrame.appendChild(col);
+
+      colEls.push(col);
+      keyEls.push(btn);
+      musicianEls.push(mWrap);
+      starEls.push(star);
+    });
+  }
+
+  /* ==================== BUILD SONG PICKER CARDS ==================== */
+  function renderSongGrid() {
+    songGrid.innerHTML = '';
+    SONGS.forEach((song) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'song-card' + (song.mode === 'free' ? ' free-card' : '');
+      const doneStar = completedSongs.has(song.id) ? '<span class="song-done-tag" aria-label="已弹完">🌟</span>' : '';
+      btn.innerHTML = `
+        <span class="song-icon" aria-hidden="true">${song.icon}</span>
+        <span class="song-meta">
+          <span class="song-name">${song.title}</span>
+          <span class="song-desc">${song.desc}</span>
+        </span>
+        ${doneStar}
+      `;
+      btn.addEventListener('click', () => {
+        AudioEngine.unlock();
+        startMode(song);
+      });
+      songGrid.appendChild(btn);
+    });
+  }
+
+  /* ==================== FLOATING MUSICAL NOTES ==================== */
+  const NOTE_GLYPHS = ['♪', '♫', '♬', '★', '🎵'];
+  function spawnFloatingNotes(keyIdx, count = 2) {
+    const col = colEls[keyIdx];
+    if (!col) return;
+    const stageRect = stage.getBoundingClientRect();
+    const mRect = musicianEls[keyIdx].getBoundingClientRect();
+    const cx = mRect.left + mRect.width * 0.5 - stageRect.left;
+    const cy = mRect.top + mRect.height * 0.25 - stageRect.top;
+    const colColor = KEYS[keyIdx].color;
+
+    for (let n = 0; n < count; n++) {
+      const el = document.createElement('span');
+      el.className = 'float-note';
+      el.textContent = NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)];
+      el.style.left = (cx + (Math.random() - 0.5) * 34) + 'px';
+      el.style.top = (cy + (Math.random() - 0.5) * 12) + 'px';
+      el.style.color = colColor;
+      el.style.setProperty('--dx', ((Math.random() - 0.5) * 60).toFixed(0) + 'px');
+      el.style.setProperty('--rot', ((Math.random() - 0.5) * 36).toFixed(0) + 'deg');
+      notesLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+  }
+
+  function bounceMusician(keyIdx) {
+    const m = musicianEls[keyIdx];
+    if (!m) return;
+    m.classList.remove('playing');
+    void m.offsetWidth;
+    m.classList.add('playing');
+    clearTimeout(m._t);
+    m._t = setTimeout(() => m.classList.remove('playing'), 460);
+  }
+
+  /* ==================== START SONG / FREE-PLAY MODE ==================== */
+  function stopFreeTimer() {
+    if (freeInterval) {
+      clearInterval(freeInterval);
+      freeInterval = null;
+    }
+  }
+
+  function stopDemo() {
+    demoTimers.forEach(t => clearTimeout(t));
+    demoTimers = [];
+    isDemoPlaying = false;
+    demoBtn.classList.remove('playing');
+    demoBtn.textContent = '🎧 听示范';
+  }
+
+  function clearTargetHighlight() {
+    colEls.forEach(c => c.classList.remove('is-target'));
+  }
+
+  function updateTargetHighlight() {
+    clearTargetHighlight();
+    if (activeSong.mode !== 'song' || isEncore) return;
+    if (notePos < songNotes.length) {
+      const target = songNotes[notePos];
+      colEls[target.keyIndex].classList.add('is-target');
+      lyricBanner.textContent = '🎵 ' + target.lyric;
+      noteCounter.textContent = `🎵 ${notePos} / ${songNotes.length}`;
+      const pct = (notePos / songNotes.length) * 100;
+      ribbonFill.style.width = pct.toFixed(1) + '%';
+      ribbonMarker.style.left = pct.toFixed(1) + '%';
+    }
+  }
+
+  function startMode(song) {
+    stopDemo();
+    stopFreeTimer();
+    isEncore = false;
+    stage.classList.remove('encore');
+    encoreBanner.classList.remove('show');
+    songOverlay.hidden = true;
+    finishOverlay.hidden = true;
+
+    activeSong = song;
+    songTitleBadge.textContent = `${song.icon} ${song.title}`;
+
+    // Subtle acoustic note label update for Happy Birthday's gentle Bb4
+    const key7Solfege = keyEls[6].querySelector('.key-solfege');
+    if (key7Solfege) {
+      key7Solfege.textContent = song.flatSeventh ? '♭Si' : 'Si';
+    }
+
+    if (song.mode === 'song') {
+      songNotes = flattenSong(song);
+      notePos = 0;
+      demoBtn.hidden = false;
+      finishFreeBtn.hidden = true;
+      ribbonMarker.textContent = '⭐';
+      ribbonGoal.textContent = '🌈';
+      updateTargetHighlight();
+    } else {
+      songNotes = [];
+      notePos = 0;
+      clearTargetHighlight();
+      demoBtn.hidden = true;
+      finishFreeBtn.hidden = false;
+      freeElapsed = 0;
+      freeNotesTapped = 0;
+      ribbonMarker.textContent = '☀️';
+      ribbonGoal.textContent = '🌈';
+      ribbonFill.style.width = '0%';
+      ribbonMarker.style.left = '0%';
+      lyricBanner.textContent = '想弹哪个键就点哪个键吧！';
+      noteCounter.textContent = `☀️ ${FREE_PLAY_SECONDS}秒`;
+
+      freeInterval = setInterval(() => {
+        if (isEncore || !songOverlay.hidden || !finishOverlay.hidden) return;
+        freeElapsed += 0.5;
+        const pct = Math.min(100, (freeElapsed / FREE_PLAY_SECONDS) * 100);
+        ribbonFill.style.width = pct.toFixed(1) + '%';
+        ribbonMarker.style.left = pct.toFixed(1) + '%';
+        const rem = Math.max(0, Math.ceil(FREE_PLAY_SECONDS - freeElapsed));
+        noteCounter.textContent = `☀️ ${rem}秒`;
+        if (freeElapsed >= FREE_PLAY_SECONDS) {
+          stopFreeTimer();
+          triggerEncore();
+        }
+      }, 500);
+    }
+
+    // Friendly welcome chime
+    AudioEngine.playNote(KEYS[0].freq, 0, 0.55);
+    AudioEngine.playNote(KEYS[4].freq, 0.09, 0.55);
+  }
+
+  /* ==================== CORE KEY PRESS HANDLER ==================== */
+  function getKeyFreq(keyIdx) {
+    if (keyIdx === 6 && activeSong && activeSong.flatSeventh) {
+      return 466.16; // Bb4 for concert-accurate Happy Birthday!
+    }
+    return KEYS[keyIdx].freq;
+  }
+
+  function pressKey(keyIdx, isUser = true) {
+    if (keyIdx < 0 || keyIdx >= KEYS.length) return;
+    AudioEngine.unlock();
+
+    // Visual key press & musician bounce + warm marimba note (always pleasant!)
+    const btn = keyEls[keyIdx];
+    btn.classList.add('pressed');
+    clearTimeout(btn._relT);
+    btn._relT = setTimeout(() => btn.classList.remove('pressed'), 160);
+
+    AudioEngine.playNote(getKeyFreq(keyIdx), 0, 1.0);
+    bounceMusician(keyIdx);
+    spawnFloatingNotes(keyIdx, isUser ? 2 : 1);
+
+    if (!isUser || isEncore) return;
+
+    if (activeSong.mode === 'free') {
+      freeNotesTapped++;
+      if (freeNotesTapped === 1) {
+        lyricBanner.textContent = '真好听！继续自由创作吧 🎶';
+      }
+      return;
+    }
+
+    // Patience-First Follow-Along Logic (Song Mode)
+    if (notePos < songNotes.length) {
+      const targetKey = songNotes[notePos].keyIndex;
+      if (keyIdx === targetKey) {
+        notePos++;
+        spawnFloatingNotes(keyIdx, 2);
+        if (notePos >= songNotes.length) {
+          ribbonFill.style.width = '100%';
+          ribbonMarker.style.left = '100%';
+          noteCounter.textContent = `🎵 ${songNotes.length} / ${songNotes.length}`;
+          clearTargetHighlight();
+          triggerEncore();
+        } else {
+          updateTargetHighlight();
+        }
+      } else {
+        // Gentle friendly wiggle on the target star — zero buzzer, zero stress!
+        const star = starEls[targetKey];
+        if (star) {
+          star.classList.remove('wiggle');
+          void star.offsetWidth;
+          star.classList.add('wiggle');
+        }
+      }
+    }
+  }
+
+  /* ==================== OPTIONAL SONG DEMO PREVIEW ==================== */
+  function startDemo() {
+    if (activeSong.mode !== 'song' || isEncore) return;
+    if (isDemoPlaying) {
+      stopDemo();
+      return;
+    }
+    AudioEngine.unlock();
+    isDemoPlaying = true;
+    demoBtn.classList.add('playing');
+    demoBtn.textContent = '⏹ 停示范';
+
+    // Play a cheerful 12-note preview (or remaining notes up to 14) so child hears the tune
+    const startIdx = notePos;
+    const endIdx = Math.min(songNotes.length, startIdx + 14);
+    let t = 0;
+    for (let i = startIdx; i < endIdx; i++) {
+      const kIdx = songNotes[i].keyIndex;
+      const timer = setTimeout(() => {
+        if (!isDemoPlaying) return;
+        pressKey(kIdx, false);
+      }, t);
+      demoTimers.push(timer);
+      t += 420;
+    }
+    demoTimers.push(setTimeout(() => stopDemo(), t + 260));
+  }
+
+  /* ==================== 3-SECOND MINI ENCORE + CALM ENDING MODAL ==================== */
+  function triggerEncore() {
+    if (isEncore) return;
+    isEncore = true;
+    stopDemo();
+    stopFreeTimer();
+    clearTargetHighlight();
+    completedSongs.add(activeSong.id);
+
+    stage.classList.add('encore');
+    encoreBanner.classList.add('show');
+    lyricBanner.textContent = '太棒啦！森林小乐队为你鼓掌！🎉';
+    AudioEngine.playEncoreFanfare();
+
+    // Shower rainbow notes above all 8 dancing musicians during the 3-second encore!
+    let wave = 0;
+    const encoreNotesInterval = setInterval(() => {
+      for (let i = 0; i < 8; i++) {
+        if ((i + wave) % 2 === 0) spawnFloatingNotes(i, 1);
+      }
+      wave++;
+      if (wave >= 6) clearInterval(encoreNotesInterval);
+    }, 420);
+
+    setTimeout(() => {
+      clearInterval(encoreNotesInterval);
+      stage.classList.remove('encore');
+      encoreBanner.classList.remove('show');
+      finishTitle.textContent = activeSong.mode === 'free' ? '小音乐会圆满结束！' : '弹完一整首歌啦！';
+      finishSubtitle.textContent = activeSong.mode === 'free'
+        ? '你刚才弹出的彩虹旋律真好听！🎵'
+        : `${activeSong.icon} ${activeSong.title} 弹得真棒！`;
+      finishOverlay.hidden = false;
+      isEncore = false;
+    }, 3000);
+  }
+
+  /* ==================== KEYBOARD & BUTTON EVENTS ==================== */
+  const KEY_MAP = {
+    '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7,
+    'a': 0, 's': 1, 'd': 2, 'f': 3, 'g': 4, 'h': 5, 'j': 6, 'k': 7,
+    'A': 0, 'S': 1, 'D': 2, 'F': 3, 'G': 4, 'H': 5, 'J': 6, 'K': 7
+  };
+  window.addEventListener('keydown', (e) => {
+    if (!songOverlay.hidden || !finishOverlay.hidden) return;
+    if (e.repeat) return;
+    if (e.key in KEY_MAP) {
+      e.preventDefault();
+      stopDemo();
+      pressKey(KEY_MAP[e.key], true);
+    }
+  });
+
+  demoBtn.addEventListener('click', startDemo);
+  finishFreeBtn.addEventListener('click', () => {
+    if (activeSong.mode === 'free') triggerEncore();
+  });
+  switchSongBtn.addEventListener('click', () => {
+    stopDemo();
+    stopFreeTimer();
+    renderSongGrid();
+    songOverlay.hidden = false;
+  });
+  playAgainBtn.addEventListener('click', () => {
+    finishOverlay.hidden = true;
+    renderSongGrid();
+    songOverlay.hidden = false;
+  });
+  muteBtn.addEventListener('click', () => {
+    const next = !AudioEngine.isMuted();
+    AudioEngine.setMuted(next);
+    muteBtn.textContent = next ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', String(next));
+    if (!next) {
+      AudioEngine.unlock();
+      AudioEngine.playNote(KEYS[4].freq, 0, 0.5);
+    }
+  });
+
+  /* ==================== INIT ==================== */
+  buildXylophone();
+  renderSongGrid();
+})();
+</script>
+</body>
+</html>

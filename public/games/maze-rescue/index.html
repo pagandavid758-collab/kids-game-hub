@@ -1,0 +1,2210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#86efac">
+<title>恐龙找妈妈小迷宫 · 快乐寻路</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2322c55e'/%3E%3Cpath d='M16 48 V16 H48 V34 H30 V48' fill='none' stroke='%23fffbeb' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='46' cy='46' r='8' fill='%23fde047'/%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --font: "Yuanti SC", "Hiragino Maru Gothic ProN", "Hiragino Sans GB", "PingFang SC", "Microsoft YaHei", ui-rounded, system-ui, sans-serif;
+    --ink: #3f2a1d;
+    --ink-soft: #6b4c38;
+    --bg-a: #9ce6ff;
+    --bg-b: #d8f8ce;
+    --bg-c: #9ce68c;
+    --safe-top: max(8px, env(safe-area-inset-top));
+    --safe-bot: max(10px, env(safe-area-inset-bottom));
+    --safe-left: max(10px, env(safe-area-inset-left));
+    --safe-right: max(10px, env(safe-area-inset-right));
+  }
+
+  body[data-theme="dino"] {
+    --bg-a: #8fdcff;
+    --bg-b: #d9f9cf;
+    --bg-c: #95e384;
+  }
+  body[data-theme="ultraman"] {
+    --bg-a: #8ccaff;
+    --bg-b: #e0f2fe;
+    --bg-c: #bae6fd;
+  }
+  body[data-theme="bee"] {
+    --bg-a: #ffe694;
+    --bg-b: #ecfccb;
+    --bg-c: #bef264;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: var(--font);
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 50%, var(--bg-c) 100%);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* Sunlit meadow backdrop */
+  .bg-decor {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .sun-orb {
+    position: absolute;
+    top: -60px;
+    right: -50px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,250,190,0.95) 0%, rgba(255,232,125,0.4) 48%, rgba(255,232,125,0) 74%);
+  }
+  .soft-cloud {
+    position: absolute;
+    background: rgba(255,255,255,0.75);
+    border-radius: 999px;
+  }
+  .soft-cloud::before, .soft-cloud::after {
+    content: "";
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+  }
+  .sc-1 { width: 112px; height: 38px; top: 8%; left: 5%; animation: drift 28s ease-in-out infinite alternate; }
+  .sc-1::before { width: 48px; height: 48px; top: -20px; left: 16px; }
+  .sc-1::after { width: 58px; height: 58px; top: -24px; left: 42px; }
+  .sc-2 { width: 92px; height: 32px; top: 14%; right: 12%; opacity: 0.65; animation: drift 34s ease-in-out infinite alternate-reverse; }
+  .sc-2::before { width: 40px; height: 40px; top: -16px; left: 14px; }
+  .sc-2::after { width: 46px; height: 46px; top: -20px; left: 36px; }
+  @keyframes drift {
+    from { transform: translateX(-14px); }
+    to { transform: translateX(26px); }
+  }
+
+  /* Main App Shell */
+  #app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100dvh;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bot) var(--safe-left);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(5px, 0.9dvh, 10px);
+  }
+
+  /* Header Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex: none;
+    min-height: 44px;
+  }
+  .top-left, .top-right {
+    display: flex;
+    align-items: center;
+    gap: clamp(6px, 1vw, 10px);
+    flex: none;
+  }
+  .top-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pill-btn, #hub-home-fab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: clamp(36px, 5.1dvh, 46px);
+    padding: 0 clamp(10px, 1.5vw, 15px);
+    border-radius: 999px;
+    border: 3px solid #78451e;
+    background: linear-gradient(180deg, #fffef8 0%, #fff1c2 75%, #ffd985 100%);
+    color: var(--ink);
+    font-family: inherit;
+    font-weight: 900;
+    font-size: clamp(13px, 1.9dvh, 16px);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), 0 4px 0 #663816, 0 6px 12px rgba(60,34,12,0.16);
+    transition: transform 0.12s ease;
+    white-space: nowrap;
+  }
+  .pill-btn:active, #hub-home-fab:active {
+    transform: translateY(3px) scale(0.96);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.7), 0 1px 0 #663816;
+  }
+  .pill-btn:focus-visible, #hub-home-fab:focus-visible {
+    outline: 4px solid #fff;
+    outline-offset: 2px;
+  }
+  .pill-btn.icon-only {
+    width: clamp(36px, 5.1dvh, 46px);
+    padding: 0;
+    font-size: clamp(16px, 2.3dvh, 20px);
+  }
+  .pill-btn.firefly-btn {
+    background: linear-gradient(180deg, #fffbeb 0%, #fde047 80%, #f59e0b 100%);
+    border-color: #92400e;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.9), 0 4px 0 #78350f, 0 6px 14px rgba(180,83,9,0.24);
+  }
+
+  .game-title {
+    margin: 0;
+    font-size: clamp(18px, 2.9dvh, 28px);
+    font-weight: 1000;
+    color: #fffef5;
+    letter-spacing: 0.03em;
+    -webkit-text-stroke: 5px #533118;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 3px 0 rgba(60,34,10,0.28));
+    white-space: nowrap;
+  }
+
+  .snack-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.88);
+    border: 2.5px solid rgba(120,69,30,0.28);
+    font-weight: 900;
+    font-size: clamp(13px, 1.85dvh, 16px);
+    box-shadow: 0 3px 8px rgba(30,70,20,0.1);
+    white-space: nowrap;
+  }
+  .snack-slot {
+    display: inline-block;
+    transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), opacity 0.25s;
+  }
+  .snack-slot.dim {
+    opacity: 0.25;
+    filter: grayscale(1);
+    transform: scale(0.85);
+  }
+  .snack-slot.got {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+
+  /* Theme & Size selector bar */
+  .controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(5px, 0.9vw, 10px);
+    flex: none;
+  }
+  .seg-group {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255,255,255,0.75);
+    border: 2.5px solid rgba(120,69,30,0.2);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 3px;
+    box-shadow: 0 4px 10px rgba(40,80,40,0.08);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-weight: 800;
+    font-size: clamp(11.5px, 1.65dvh, 14.5px);
+    padding: clamp(4px, 0.6dvh, 7px) clamp(9px, 1.2vw, 13px);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, transform 0.12s;
+    white-space: nowrap;
+  }
+  .seg-btn:active { transform: scale(0.95); }
+  .seg-btn[aria-pressed="true"] {
+    background: linear-gradient(180deg, #fff9d6 0%, #ffd56b 100%);
+    color: #4d260b;
+    box-shadow: 0 2px 0 #b45309, inset 0 1px 0 rgba(255,255,255,0.9);
+  }
+
+  /* Play area: responsive split between Maze Canvas + Chunky D-Pad */
+  .play-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 2vw, 24px);
+  }
+
+  .maze-frame {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .canvas-shell {
+    position: relative;
+    border-radius: clamp(20px, 3vmin, 32px);
+    padding: clamp(6px, 1vmin, 10px);
+    background: linear-gradient(145deg, #fffdf4 0%, #f8e8c0 100%);
+    border: 4px solid #78451e;
+    box-shadow: 0 10px 0 #5b3314, 0 16px 32px rgba(42, 68, 28, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #mazeCanvas {
+    display: block;
+    border-radius: clamp(14px, 2.2vmin, 22px);
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  /* Side/Bottom Tactile Control Panel */
+  .pad-panel {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 1.8dvh, 18px);
+  }
+
+  .helper-tip {
+    background: rgba(255,255,255,0.82);
+    border: 2px solid rgba(120,69,30,0.2);
+    border-radius: 16px;
+    padding: 7px 12px;
+    font-size: clamp(12px, 1.65dvh, 14px);
+    font-weight: 800;
+    color: var(--ink-soft);
+    text-align: center;
+    max-width: 210px;
+    line-height: 1.38;
+  }
+
+  .dpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, clamp(52px, 8.2dvh, 72px));
+    grid-template-rows: repeat(3, clamp(52px, 8.2dvh, 72px));
+    gap: clamp(5px, 0.9vmin, 9px);
+    align-items: center;
+    justify-items: center;
+  }
+
+  .dpad-btn {
+    width: 100%;
+    height: 100%;
+    border-radius: clamp(16px, 2.4vmin, 22px);
+    border: 3.5px solid #6b3b16;
+    background: linear-gradient(180deg, #fffef6 0%, #ffe89e 78%, #fbbf24 100%);
+    color: #5c2d0c;
+    font-size: clamp(24px, 3.8dvh, 34px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.9), 0 6px 0 #78350f, 0 8px 14px rgba(80,40,10,0.2);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    touch-action: manipulation;
+  }
+  .dpad-btn:active, .dpad-btn.pressed {
+    transform: translateY(4px) scale(0.95);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.7), 0 2px 0 #78350f;
+  }
+  .dpad-btn:focus-visible {
+    outline: 4px solid #fff;
+    outline-offset: 2px;
+  }
+  .dpad-up    { grid-column: 2; grid-row: 1; }
+  .dpad-left  { grid-column: 1; grid-row: 2; }
+  .dpad-mid   { grid-column: 2; grid-row: 2; font-size: clamp(22px, 3.2dvh, 28px); pointer-events: none; opacity: 0.85; }
+  .dpad-right { grid-column: 3; grid-row: 2; }
+  .dpad-down  { grid-column: 2; grid-row: 3; }
+
+  .side-firefly {
+    width: 100%;
+    min-height: clamp(44px, 6.2dvh, 54px);
+    font-size: clamp(15px, 2.1dvh, 18px);
+  }
+
+  /* Portrait mode: stack Maze above D-pad cleanly */
+  @media (orientation: portrait) {
+    .play-layout {
+      flex-direction: column;
+      gap: clamp(8px, 1.4dvh, 14px);
+    }
+    .maze-frame {
+      width: 100%;
+      flex: 1 1 auto;
+    }
+    .pad-panel {
+      width: 100%;
+      flex-direction: row;
+      justify-content: center;
+      gap: clamp(12px, 3.5vw, 26px);
+    }
+    .helper-tip {
+      display: none;
+    }
+    .dpad-grid {
+      grid-template-columns: repeat(3, clamp(48px, 6.6dvh, 62px));
+      grid-template-rows: repeat(3, clamp(44px, 5.8dvh, 56px));
+      gap: 6px;
+    }
+    .side-firefly {
+      width: auto;
+      padding: 0 16px;
+      min-height: 48px;
+    }
+  }
+
+  /* Short landscape phones */
+  @media (orientation: landscape) and (max-height: 520px) {
+    #app { gap: 4px; }
+    .game-title { display: none; }
+    .helper-tip { display: none; }
+    .top-bar { min-height: 36px; }
+    .pill-btn, #hub-home-fab { height: 34px; font-size: 13px; padding: 0 10px; }
+    .pill-btn.icon-only { width: 34px; }
+    .seg-btn { padding: 3px 8px; font-size: 11.5px; }
+    .dpad-grid {
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 4px;
+    }
+    .dpad-btn { font-size: 21px; border-radius: 13px; }
+  }
+
+  @media (max-width: 640px) {
+    .top-bar { flex-wrap: wrap; row-gap: 4px; }
+    .top-center { order: 3; flex: 1 0 100%; justify-content: center; gap: 8px; }
+    .game-title { font-size: 18px; -webkit-text-stroke: 4px #533118; }
+    .snack-pill { padding: 2px 10px; font-size: 13px; }
+  }
+  @media (max-width: 440px) {
+    .seg-group { max-width: 100%; padding: 2px; gap: 2px; }
+    .seg-btn { font-size: 10.5px; padding: 4px 6px; }
+    .pill-btn, #hub-home-fab { height: 36px; font-size: 13px; padding: 0 10px; }
+    .pill-btn.icon-only { width: 36px; }
+    .dpad-grid {
+      grid-template-columns: repeat(3, 50px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 5px;
+    }
+    .side-firefly { padding: 0 12px; font-size: 14px; }
+  }
+
+  /* Celebration Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(24, 54, 42, 0.42);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.32s ease;
+  }
+  .modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal-card {
+    width: min(94vw, 470px);
+    background: linear-gradient(180deg, #fffef8 0%, #fff6d4 100%);
+    border: 5px solid #8a4f20;
+    border-radius: 34px;
+    padding: clamp(20px, 3dvh, 30px) clamp(18px, 3vw, 28px);
+    text-align: center;
+    box-shadow: inset 0 4px 0 rgba(255,255,255,0.9), 0 12px 0 #663816, 0 24px 48px rgba(30,20,5,0.34);
+    transform: scale(0.84) translateY(22px);
+    transition: transform 0.42s cubic-bezier(.34,1.56,.64,1);
+  }
+  .modal-backdrop.open .modal-card {
+    transform: scale(1) translateY(0);
+  }
+  .reunion-badge {
+    font-size: clamp(44px, 7.5dvh, 62px);
+    line-height: 1.1;
+    margin-bottom: 8px;
+    animation: hugBounce 1.1s ease-in-out infinite;
+  }
+  @keyframes hugBounce {
+    0%, 100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.1) translateY(-7px); }
+  }
+  .modal-title {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 3.4dvh, 29px);
+    font-weight: 1000;
+    color: #9a3412;
+  }
+  .modal-sub {
+    margin: 0 0 12px;
+    font-size: clamp(15px, 2.1dvh, 18px);
+    font-weight: 800;
+    color: #15803d;
+  }
+  .modal-rest {
+    margin: 0 0 18px;
+    font-size: clamp(16px, 2.25dvh, 19px);
+    font-weight: 800;
+    line-height: 1.5;
+    color: #57361e;
+    background: rgba(255,255,255,0.84);
+    border: 2.5px dashed #f59e0b;
+    border-radius: 20px;
+    padding: 12px 14px;
+  }
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .cta-btn {
+    flex: 1 1 150px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 54px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: clamp(17px, 2.4dvh, 20px);
+    font-weight: 1000;
+    text-decoration: none;
+    cursor: pointer;
+    border: 3.5px solid #6b3b16;
+    transition: transform 0.12s ease;
+  }
+  .cta-btn:active { transform: translateY(3px) scale(0.97); }
+  .cta-home {
+    background: linear-gradient(180deg, #e0f2fe 0%, #7dd3fc 100%);
+    color: #0c4a6e;
+    border-color: #0369a1;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), 0 5px 0 #075985;
+  }
+  .cta-replay {
+    background: linear-gradient(180deg, #bbf7d0 0%, #4ade80 100%);
+    color: #14532d;
+    border-color: #15803d;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), 0 5px 0 #166534;
+  }
+</style>
+</head>
+<body data-theme="dino">
+  <div class="bg-decor" aria-hidden="true">
+    <div class="sun-orb"></div>
+    <div class="soft-cloud sc-1"></div>
+    <div class="soft-cloud sc-2"></div>
+  </div>
+
+  <main id="app">
+    <header class="top-bar">
+      <div class="top-left">
+        <a id="hub-home-fab" href="../../index.html" aria-label="返回小游戏乐园">🏠 乐园</a>
+      </div>
+      <div class="top-center">
+        <h1 class="game-title" id="gameTitle">恐龙找妈妈小迷宫</h1>
+        <div class="snack-pill" aria-label="已收集的小点心">
+          <span id="snackIcons"></span>
+        </div>
+      </div>
+      <div class="top-right">
+        <button class="pill-btn icon-only" id="newMazeBtn" type="button" aria-label="换一张新迷宫" title="换一张新迷宫">🔄</button>
+        <button class="pill-btn icon-only" id="muteBtn" type="button" aria-label="声音开关" aria-pressed="false" title="声音开关">🔊</button>
+      </div>
+    </header>
+
+    <section class="controls-strip" aria-label="主题与迷宫大小">
+      <div class="seg-group" role="group" aria-label="选择主题">
+        <button class="seg-btn" type="button" data-theme="dino" aria-pressed="true">🦕 小恐龙找妈妈</button>
+        <button class="seg-btn" type="button" data-theme="ultraman" aria-pressed="false">✨ 奥特曼回光之国</button>
+        <button class="seg-btn" type="button" data-theme="bee" aria-pressed="false">🐝 小蜜蜂找花蜜</button>
+      </div>
+      <div class="seg-group" role="group" aria-label="选择迷宫大小">
+        <button class="seg-btn" type="button" data-size="5" aria-pressed="true">🌟 简单 5×5</button>
+        <button class="seg-btn" type="button" data-size="6" aria-pressed="false">⭐⭐ 标准 6×6</button>
+        <button class="seg-btn" type="button" data-size="7" aria-pressed="false">⭐⭐⭐ 探险 7×7</button>
+      </div>
+    </section>
+
+    <section class="play-layout">
+      <div class="maze-frame" id="mazeFrame">
+        <div class="canvas-shell">
+          <canvas id="mazeCanvas" aria-label="花园迷宫画布"></canvas>
+        </div>
+      </div>
+
+      <aside class="pad-panel" aria-label="方向控制与指路">
+        <div class="helper-tip" id="helperTip">手指滑一滑、点路走，<br>或者按方向键都可以哦！</div>
+        <div class="dpad-grid" role="group" aria-label="方向按键">
+          <button class="dpad-btn dpad-up" type="button" data-dir="up" aria-label="向上走">⬆️</button>
+          <button class="dpad-btn dpad-left" type="button" data-dir="left" aria-label="向左走">⬅️</button>
+          <div class="dpad-mid" id="dpadCenter" aria-hidden="true">🦕</div>
+          <button class="dpad-btn dpad-right" type="button" data-dir="right" aria-label="向右走">➡️</button>
+          <button class="dpad-btn dpad-down" type="button" data-dir="down" aria-label="向下走">⬇️</button>
+        </div>
+        <button class="pill-btn firefly-btn side-firefly" id="hintBtn" type="button" aria-label="萤火虫指路">💡 萤火虫指路</button>
+      </aside>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-card">
+      <div class="reunion-badge" id="reunionBadge" aria-hidden="true">🦕💕🦖</div>
+      <h2 class="modal-title" id="winTitle">拥抱成功！找到妈妈啦！</h2>
+      <p class="modal-sub" id="winSnackSummary">一路上还收集了 3 个小草莓！</p>
+      <p class="modal-rest">安全找到啦！伸个懒腰休息一下眼睛吧 👀💧</p>
+      <div class="modal-actions">
+        <a class="cta-btn cta-home" href="../../index.html">🏠 换一个玩</a>
+        <button class="cta-btn cta-replay" id="playAgainBtn" type="button">🔄 再玩一次</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. Themes & Friendly Palette Definitions
+     ========================================================= */
+  const THEMES = {
+    dino: {
+      title: '恐龙找妈妈小迷宫',
+      centerIcon: '🦕',
+      snackEmoji: '🍓',
+      snackName: '小草莓',
+      winBadge: '🦕💕🦖',
+      winTitle: '抱抱！找到恐龙妈妈啦！',
+      pathBase: '#fff8e3',
+      pathTile: '#f9ecc7',
+      pathBorder: '#e8d5a3',
+      grassBg: '#77cf69',
+      hedgeDark: '#2f8c3d',
+      hedgeMain: '#47b84f',
+      hedgeLight: '#8be870',
+      flowers: ['#fef08a', '#fda4af', '#ffffff', '#93c5fd']
+    },
+    ultraman: {
+      title: '奥特曼回光之国',
+      centerIcon: '✨',
+      snackEmoji: '⭐',
+      snackName: '光芒星星',
+      winBadge: '✨🏰🌈',
+      winTitle: '耶！顺利回到光之国啦！',
+      pathBase: '#f5fbff',
+      pathTile: '#e3f3ff',
+      pathBorder: '#bae6fd',
+      grassBg: '#7dd3fc',
+      hedgeDark: '#3b82f6',
+      hedgeMain: '#60a5fa',
+      hedgeLight: '#bfdbfe',
+      flowers: ['#fef08a', '#ffffff', '#f9a8d4', '#67e8f9']
+    },
+    bee: {
+      title: '小蜜蜂找花蜜',
+      centerIcon: '🐝',
+      snackEmoji: '🌸',
+      snackName: '甜甜花朵',
+      winBadge: '🐝💛🌻',
+      winTitle: '嗡嗡嗡！找到大向日葵啦！',
+      pathBase: '#fffbeb',
+      pathTile: '#fef3c7',
+      pathBorder: '#fde68a',
+      grassBg: '#86d96a',
+      hedgeDark: '#3a9138',
+      hedgeMain: '#54be4c',
+      hedgeLight: '#a3eb78',
+      flowers: ['#fde047', '#f9a8d4', '#fb923c', '#ffffff']
+    }
+  };
+
+  /* =========================================================
+     2. Web Audio API Gentle Synthesizer
+     ========================================================= */
+  const Sound = (() => {
+    let ctx = null;
+    let muted = false;
+
+    function unlock() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    }
+
+    function tone(freq, delay, dur, type = 'sine', peak = 0.14, slideTo = null) {
+      if (muted) return;
+      unlock();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    return {
+      unlock,
+      toggleMute() {
+        muted = !muted;
+        if (!muted) {
+          unlock();
+          tone(587.33, 0, 0.12, 'triangle', 0.12);
+        }
+        return muted;
+      },
+      step() {
+        tone(390 + Math.random() * 50, 0, 0.065, 'triangle', 0.09, 520);
+      },
+      leafBump() {
+        // Soft warm rustle thump (never harsh!)
+        tone(220, 0, 0.08, 'sine', 0.09, 165);
+      },
+      snack(count) {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const base = notes[Math.min(count - 1, 2)] || 523.25;
+        tone(base, 0, 0.15, 'triangle', 0.15);
+        tone(base * 1.25, 0.08, 0.22, 'triangle', 0.15);
+      },
+      firefly() {
+        [659.25, 880, 1046.5, 1318.5].forEach((f, i) => {
+          tone(f, i * 0.07, 0.22, 'sine', 0.1);
+        });
+      },
+      reunion() {
+        const seq = [
+          [523.25, 0.00, 0.16],
+          [659.25, 0.13, 0.16],
+          [783.99, 0.26, 0.16],
+          [1046.5, 0.40, 0.26],
+          [880.00, 0.62, 0.16],
+          [1046.5, 0.78, 0.46]
+        ];
+        seq.forEach(([f, d, l]) => tone(f, d, l, 'triangle', 0.16));
+      }
+    };
+  })();
+
+  /* =========================================================
+     3. Perfect Maze Generator (Randomized DFS) + BFS Solver
+     ========================================================= */
+  const DIRS = {
+    up:    { dr: -1, dc: 0, wall: 'top',    opp: 'bottom' },
+    right: { dr: 0,  dc: 1, wall: 'right',  opp: 'left' },
+    down:  { dr: 1,  dc: 0, wall: 'bottom', opp: 'top' },
+    left:  { dr: 0,  dc: -1, wall: 'left',  opp: 'right' }
+  };
+  const DIR_LIST = [DIRS.up, DIRS.right, DIRS.down, DIRS.left];
+
+  function createEmptyGrid(n) {
+    const grid = [];
+    for (let r = 0; r < n; r++) {
+      const row = [];
+      for (let c = 0; c < n; c++) {
+        row.push({
+          r, c,
+          walls: { top: true, right: true, bottom: true, left: true },
+          visited: false,
+          seed: Math.random()
+        });
+      }
+      grid.push(row);
+    }
+    return grid;
+  }
+
+  function generatePerfectMaze(n) {
+    let best = null;
+    let bestLen = -1;
+
+    // Generate a few candidates and choose one with a pleasant, fun winding path
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const grid = createEmptyGrid(n);
+      const stack = [grid[0][0]];
+      grid[0][0].visited = true;
+
+      while (stack.length > 0) {
+        const cur = stack[stack.length - 1];
+        const neighbors = [];
+        for (const d of DIR_LIST) {
+          const nr = cur.r + d.dr;
+          const nc = cur.c + d.dc;
+          if (nr >= 0 && nr < n && nc >= 0 && nc < n && !grid[nr][nc].visited) {
+            neighbors.push({ cell: grid[nr][nc], dir: d });
+          }
+        }
+        if (neighbors.length > 0) {
+          const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+          cur.walls[pick.dir.wall] = false;
+          pick.cell.walls[pick.dir.opp] = false;
+          pick.cell.visited = true;
+          stack.push(pick.cell);
+        } else {
+          stack.pop();
+        }
+      }
+
+      const path = findBfsPath(grid, n, 0, 0, n - 1, n - 1);
+      // Prefer engaging medium-long paths (neither trivially straight nor exhaustively spiral)
+      const idealLen = Math.floor(n * n * 0.55);
+      const score = -Math.abs(path.length - idealLen);
+      if (!best || score > bestLen) {
+        best = grid;
+        bestLen = score;
+      }
+    }
+    return best;
+  }
+
+  function canMoveBetween(grid, n, r1, c1, r2, c2) {
+    if (r2 < 0 || r2 >= n || c2 < 0 || c2 >= n) return false;
+    const dr = r2 - r1;
+    const dc = c2 - c1;
+    if (Math.abs(dr) + Math.abs(dc) !== 1) return false;
+    const cell = grid[r1][c1];
+    if (dr === -1) return !cell.walls.top;
+    if (dr === 1)  return !cell.walls.bottom;
+    if (dc === -1) return !cell.walls.left;
+    if (dc === 1)  return !cell.walls.right;
+    return false;
+  }
+
+  function findBfsPath(grid, n, sr, sc, tr, tc) {
+    if (sr === tr && sc === tc) return [{ r: sr, c: sc }];
+    const queue = [{ r: sr, c: sc }];
+    const visited = Array.from({ length: n }, () => Array(n).fill(false));
+    const parent = Array.from({ length: n }, () => Array(n).fill(null));
+    visited[sr][sc] = true;
+
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      if (cur.r === tr && cur.c === tc) {
+        const path = [];
+        let node = cur;
+        while (node) {
+          path.push(node);
+          node = parent[node.r][node.c];
+        }
+        return path.reverse();
+      }
+      for (const d of DIR_LIST) {
+        const nr = cur.r + d.dr;
+        const nc = cur.c + d.dc;
+        if (nr >= 0 && nr < n && nc >= 0 && nc < n && !visited[nr][nc]) {
+          if (!grid[cur.r][cur.c].walls[d.wall]) {
+            visited[nr][nc] = true;
+            parent[nr][nc] = cur;
+            queue.push({ r: nr, c: nc });
+          }
+        }
+      }
+    }
+    return [];
+  }
+
+  function placeSnacks(grid, n) {
+    const solution = findBfsPath(grid, n, 0, 0, n - 1, n - 1);
+    const solInterior = solution.slice(1, -1);
+    const solSet = new Set(solution.map(p => `${p.r},${p.c}`));
+    const offPath = [];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if ((r === 0 && c === 0) || (r === n - 1 && c === n - 1)) continue;
+        if (!solSet.has(`${r},${c}`)) offPath.push({ r, c });
+      }
+    }
+
+    const chosen = [];
+    const used = new Set(['0,0', `${n - 1},${n - 1}`]);
+
+    // 2 snacks spaced along the main path for joyful natural discovery
+    if (solInterior.length >= 2) {
+      const idx1 = Math.max(0, Math.floor(solInterior.length * 0.3));
+      const idx2 = Math.min(solInterior.length - 1, Math.floor(solInterior.length * 0.72));
+      [solInterior[idx1], solInterior[idx2]].forEach(pt => {
+        const k = `${pt.r},${pt.c}`;
+        if (!used.has(k)) {
+          used.add(k);
+          chosen.push({ r: pt.r, c: pt.c, collected: false, pop: 0 });
+        }
+      });
+    }
+
+    // 1 snack in a gentle nearby alcove/branch (or remaining interior cell)
+    if (offPath.length > 0 && chosen.length < 3) {
+      const pick = offPath[Math.floor(Math.random() * offPath.length)];
+      used.add(`${pick.r},${pick.c}`);
+      chosen.push({ r: pick.r, c: pick.c, collected: false, pop: 0 });
+    }
+
+    // Fill up to 3 if needed
+    for (const pt of solInterior) {
+      if (chosen.length >= 3) break;
+      const k = `${pt.r},${pt.c}`;
+      if (!used.has(k)) {
+        used.add(k);
+        chosen.push({ r: pt.r, c: pt.c, collected: false, pop: 0 });
+      }
+    }
+    return chosen;
+  }
+
+  /* =========================================================
+     4. Game State, Smooth Movement, Butterflies & Particles
+     ========================================================= */
+  const canvas = document.getElementById('mazeCanvas');
+  const ctx = canvas.getContext('2d');
+  const mazeFrame = document.getElementById('mazeFrame');
+
+  const state = {
+    theme: 'dino',
+    size: 5,
+    grid: [],
+    snacks: [],
+    snacksGot: 0,
+    // Player logical cell & smooth continuous float coordinates
+    cellR: 0,
+    cellC: 0,
+    px: 0, // col float
+    py: 0, // row float
+    facing: 1, // 1 right, -1 left
+    hopPhase: 0,
+    bumpOffsetX: 0,
+    bumpOffsetY: 0,
+    bumpTimer: 0,
+    moveQueue: [], // array of {r, c} cells to hop along
+    // Pointer drag/tap
+    dragging: false,
+    pointerId: null,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragMoved: false,
+    pointerGridX: 0,
+    pointerGridY: 0,
+    // Hint fireflies
+    hintPath: [],
+    hintUntil: 0,
+    // Win reunion animation
+    phase: 'play', // 'play' | 'reunion' | 'won'
+    reunionTimer: 0,
+    // Visual metrics
+    canvasSize: 360,
+    pad: 16,
+    cellPx: 64,
+    // Ambient & FX
+    butterflies: [],
+    particles: [],
+    floatingTexts: [],
+    heldDir: null,
+    lastTime: 0
+  };
+
+  const els = {
+    body: document.body,
+    gameTitle: document.getElementById('gameTitle'),
+    snackIcons: document.getElementById('snackIcons'),
+    dpadCenter: document.getElementById('dpadCenter'),
+    hintBtn: document.getElementById('hintBtn'),
+    newMazeBtn: document.getElementById('newMazeBtn'),
+    muteBtn: document.getElementById('muteBtn'),
+    winModal: document.getElementById('winModal'),
+    reunionBadge: document.getElementById('reunionBadge'),
+    winTitle: document.getElementById('winTitle'),
+    winSnackSummary: document.getElementById('winSnackSummary'),
+    playAgainBtn: document.getElementById('playAgainBtn')
+  };
+
+  function initButterflies() {
+    const colors = ['#fde047', '#f9a8d4', '#93c5fd', '#fdba74'];
+    state.butterflies = Array.from({ length: 4 }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.045,
+      vy: (Math.random() - 0.5) * 0.045,
+      wingPhase: i * 1.7,
+      color: colors[i % colors.length],
+      scale: 0.78 + Math.random() * 0.35
+    }));
+  }
+
+  function updateSnackHUD() {
+    const emoji = THEMES[state.theme].snackEmoji;
+    let html = '';
+    for (let i = 0; i < 3; i++) {
+      const cls = i < state.snacksGot ? 'snack-slot got' : 'snack-slot dim';
+      html += `<span class="${cls}" aria-hidden="true">${emoji}</span>`;
+    }
+    els.snackIcons.innerHTML = html;
+  }
+
+  function spawnParticles(cx, cy, count, palette, shapes = ['star', 'circle']) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+      const sp = 55 + Math.random() * 115;
+      state.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 35,
+        size: 5 + Math.random() * 5,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        shape: shapes[Math.floor(Math.random() * shapes.length)],
+        life: 1,
+        decay: 0.9 + Math.random() * 0.65,
+        gravity: 130
+      });
+    }
+  }
+
+  function spawnRainbowHearts(cx, cy) {
+    const rainbow = ['#fb7185', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+    for (let i = 0; i < 24; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+      const speed = 60 + Math.random() * 120;
+      state.particles.push({
+        x: cx + (Math.random() - 0.5) * 26,
+        y: cy + (Math.random() - 0.5) * 18,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 40,
+        size: 9 + Math.random() * 7,
+        color: rainbow[i % rainbow.length],
+        shape: i % 3 === 0 ? 'star' : 'heart',
+        life: 1.25,
+        decay: 0.55 + Math.random() * 0.3,
+        gravity: 40
+      });
+    }
+  }
+
+  function spawnFloatText(x, y, text) {
+    state.floatingTexts.push({ x, y, text, life: 1 });
+  }
+
+  function cellCenter(r, c) {
+    return {
+      x: state.pad + (c + 0.5) * state.cellPx,
+      y: state.pad + (r + 0.5) * state.cellPx
+    };
+  }
+
+  function resizeCanvas() {
+    const rect = mazeFrame.getBoundingClientRect();
+    const side = Math.max(220, Math.floor(Math.min(rect.width - 24, rect.height - 24, 640)));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    state.canvasSize = side;
+    state.pad = Math.max(12, Math.floor(side * 0.038));
+    state.cellPx = (side - state.pad * 2) / state.size;
+
+    canvas.style.width = `${side}px`;
+    canvas.style.height = `${side}px`;
+    canvas.width = Math.floor(side * dpr);
+    canvas.height = Math.floor(side * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function startNewMaze() {
+    els.winModal.classList.remove('open');
+    const t = THEMES[state.theme];
+    els.body.dataset.theme = state.theme;
+    els.gameTitle.textContent = t.title;
+    els.dpadCenter.textContent = t.centerIcon;
+
+    state.grid = generatePerfectMaze(state.size);
+    state.snacks = placeSnacks(state.grid, state.size);
+    state.snacksGot = 0;
+    state.cellR = 0;
+    state.cellC = 0;
+    state.px = 0;
+    state.py = 0;
+    state.facing = 1;
+    state.hopPhase = 0;
+    state.moveQueue = [];
+    state.hintPath = [];
+    state.hintUntil = 0;
+    state.phase = 'play';
+    state.reunionTimer = 0;
+    state.particles = [];
+    state.floatingTexts = [];
+    state.dragging = false;
+    state.heldDir = null;
+
+    updateSnackHUD();
+    resizeCanvas();
+  }
+
+  function checkCellArrival(r, c) {
+    state.cellR = r;
+    state.cellC = c;
+
+    // Collect snacks
+    for (const s of state.snacks) {
+      if (!s.collected && s.r === r && s.c === c) {
+        s.collected = true;
+        state.snacksGot += 1;
+        updateSnackHUD();
+        Sound.snack(state.snacksGot);
+        const pt = cellCenter(r, c);
+        spawnParticles(pt.x, pt.y, 16, ['#fde047', '#fb7185', '#4ade80', '#ffffff']);
+        spawnFloatText(pt.x, pt.y - state.cellPx * 0.35, `好棒！+1 ${THEMES[state.theme].snackEmoji}`);
+      }
+    }
+
+    // Check Goal!
+    if (r === state.size - 1 && c === state.size - 1 && state.phase === 'play') {
+      state.phase = 'reunion';
+      state.reunionTimer = 0;
+      state.moveQueue = [];
+      state.dragging = false;
+      state.heldDir = null;
+      state.hintUntil = 0;
+      Sound.reunion();
+      const pt = cellCenter(r, c);
+      spawnRainbowHearts(pt.x, pt.y);
+      setTimeout(() => {
+        if (state.phase === 'reunion') {
+          const pt2 = cellCenter(state.size - 1, state.size - 1);
+          spawnRainbowHearts(pt2.x, pt2.y);
+        }
+      }, 520);
+    }
+  }
+
+  function openWinModal() {
+    state.phase = 'won';
+    const t = THEMES[state.theme];
+    els.reunionBadge.textContent = t.winBadge;
+    els.winTitle.textContent = t.winTitle;
+    if (state.snacksGot > 0) {
+      els.winSnackSummary.textContent = `一路上还收集了 ${state.snacksGot} 个${t.snackName} ${t.snackEmoji}！`;
+    } else {
+      els.winSnackSummary.textContent = '勇敢走出了阳光大迷宫，真厉害！🌟';
+    }
+    els.winModal.classList.add('open');
+  }
+
+  /* =========================================================
+     5. Kid-Friendly Triple Input System (Drag + Tap + D-Pad/Keys)
+     ========================================================= */
+  function stepInDirection(dirKey) {
+    if (state.phase !== 'play') return false;
+    const d = DIRS[dirKey];
+    if (!d) return false;
+
+    // Base from end of current queue or current cell
+    const base = state.moveQueue.length > 0 ? state.moveQueue[state.moveQueue.length - 1] : { r: state.cellR, c: state.cellC };
+    const nr = base.r + d.dr;
+    const nc = base.c + d.dc;
+
+    if (d.dc !== 0) state.facing = d.dc > 0 ? 1 : -1;
+
+    if (canMoveBetween(state.grid, state.size, base.r, base.c, nr, nc)) {
+      if (state.moveQueue.length < 2) {
+        state.moveQueue.push({ r: nr, c: nc });
+      }
+      return true;
+    } else {
+      // Soft bounce bump against leafy hedge
+      state.bumpOffsetX = d.dc * 0.14;
+      state.bumpOffsetY = d.dr * 0.14;
+      state.bumpTimer = 0.16;
+      Sound.leafBump();
+      return false;
+    }
+  }
+
+  function getCanvasGridPos(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const gx = (x - state.pad) / state.cellPx - 0.5;
+    const gy = (y - state.pad) / state.cellPx - 0.5;
+    const c = Math.max(0, Math.min(state.size - 1, Math.floor((x - state.pad) / state.cellPx)));
+    const r = Math.max(0, Math.min(state.size - 1, Math.floor((y - state.pad) / state.cellPx)));
+    return { x, y, gx, gy, r, c };
+  }
+
+  function handleTapOnCell(tr, tc) {
+    if (state.phase !== 'play') return;
+    const sr = Math.round(state.py);
+    const sc = Math.round(state.px);
+    if (tr === sr && tc === sc) return;
+
+    // 1. Check clear straight corridor line (same row or same col, zero walls in between)
+    if (tr === sr || tc === sc) {
+      const dr = Math.sign(tr - sr);
+      const dc = Math.sign(tc - sc);
+      const steps = [];
+      let cr = sr, cc = sc;
+      let clear = true;
+      while (cr !== tr || cc !== tc) {
+        const nr = cr + dr;
+        const nc = cc + dc;
+        if (!canMoveBetween(state.grid, state.size, cr, cc, nr, nc)) {
+          clear = false;
+          break;
+        }
+        steps.push({ r: nr, c: nc });
+        cr = nr;
+        cc = nc;
+      }
+      if (clear && steps.length > 0) {
+        state.moveQueue = steps;
+        if (dc !== 0) state.facing = dc > 0 ? 1 : -1;
+        return;
+      }
+    }
+
+    // 2. Also gently allow tapping around a 1-corner nearby visible spot (<= 2 steps)
+    const shortPath = findBfsPath(state.grid, state.size, sr, sc, tr, tc);
+    if (shortPath.length >= 2 && shortPath.length <= 3) {
+      state.moveQueue = shortPath.slice(1);
+      return;
+    }
+
+    // 3. Otherwise nudge gently along the direction if open, or soft leaf bump
+    const dRow = tr - sr;
+    const dCol = tc - sc;
+    const prefer = Math.abs(dCol) >= Math.abs(dRow)
+      ? (dCol > 0 ? 'right' : 'left')
+      : (dRow > 0 ? 'down' : 'up');
+    stepInDirection(prefer);
+  }
+
+  function updateDragSteering() {
+    if (!state.dragging || state.phase !== 'play') return;
+
+    const curR = Math.round(state.py);
+    const curC = Math.round(state.px);
+    const targetC = Math.max(0, Math.min(state.size - 1, Math.round(state.pointerGridX)));
+    const targetR = Math.max(0, Math.min(state.size - 1, Math.round(state.pointerGridY)));
+
+    if (targetR === curR && targetC === curC) return;
+
+    // Smart corner-rounding: if pointer is within 6 corridor steps, steer smoothly along open cells!
+    const path = findBfsPath(state.grid, state.size, curR, curC, targetR, targetC);
+    if (path.length >= 2 && path.length <= 7) {
+      const nextCell = path[1];
+      const queued = state.moveQueue[0];
+      if (!queued || queued.r !== nextCell.r || queued.c !== nextCell.c) {
+        state.moveQueue = path.slice(1, 3);
+      }
+      return;
+    }
+
+    // Fallback: pick whichever open neighbor gets closest to pointer (never snags on corners!)
+    let bestNeighbor = null;
+    let bestDist = Math.hypot(curC - state.pointerGridX, curR - state.pointerGridY);
+    for (const d of DIR_LIST) {
+      const nr = curR + d.dr;
+      const nc = curC + d.dc;
+      if (canMoveBetween(state.grid, state.size, curR, curC, nr, nc)) {
+        const dist = Math.hypot(nc - state.pointerGridX, nr - state.pointerGridY);
+        if (dist < bestDist - 0.12) {
+          bestDist = dist;
+          bestNeighbor = { r: nr, c: nc };
+        }
+      }
+    }
+    if (bestNeighbor) {
+      const queued = state.moveQueue[0];
+      if (!queued || queued.r !== bestNeighbor.r || queued.c !== bestNeighbor.c) {
+        state.moveQueue = [bestNeighbor];
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    Sound.unlock();
+    if (state.phase !== 'play') return;
+    canvas.setPointerCapture(e.pointerId);
+    const pos = getCanvasGridPos(e.clientX, e.clientY);
+    state.dragging = true;
+    state.pointerId = e.pointerId;
+    state.dragStartX = e.clientX;
+    state.dragStartY = e.clientY;
+    state.dragMoved = false;
+    state.pointerGridX = pos.gx;
+    state.pointerGridY = pos.gy;
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!state.dragging || e.pointerId !== state.pointerId) return;
+    const dist = Math.hypot(e.clientX - state.dragStartX, e.clientY - state.dragStartY);
+    if (dist > 12) state.dragMoved = true;
+    const pos = getCanvasGridPos(e.clientX, e.clientY);
+    state.pointerGridX = pos.gx;
+    state.pointerGridY = pos.gy;
+    if (state.dragMoved) {
+      updateDragSteering();
+    }
+  });
+
+  function endPointer(e) {
+    if (!state.dragging || e.pointerId !== state.pointerId) return;
+    const wasTap = !state.dragMoved;
+    state.dragging = false;
+    state.pointerId = null;
+    if (wasTap) {
+      const pos = getCanvasGridPos(e.clientX, e.clientY);
+      handleTapOnCell(pos.r, pos.c);
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  // D-Pad buttons (support both tap and press-and-hold!)
+  document.querySelectorAll('.dpad-btn').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const onPress = e => {
+      e.preventDefault();
+      Sound.unlock();
+      btn.classList.add('pressed');
+      state.heldDir = dir;
+      stepInDirection(dir);
+    };
+    const onRelease = () => {
+      btn.classList.remove('pressed');
+      if (state.heldDir === dir) state.heldDir = null;
+    };
+    btn.addEventListener('pointerdown', onPress);
+    btn.addEventListener('pointerup', onRelease);
+    btn.addEventListener('pointerleave', onRelease);
+    btn.addEventListener('pointercancel', onRelease);
+  });
+
+  // Keyboard Arrow Keys + WASD
+  const KEY_TO_DIR = {
+    ArrowUp: 'up', w: 'up', W: 'up',
+    ArrowDown: 'down', s: 'down', S: 'down',
+    ArrowLeft: 'left', a: 'left', A: 'left',
+    ArrowRight: 'right', d: 'right', D: 'right'
+  };
+  window.addEventListener('keydown', e => {
+    const dir = KEY_TO_DIR[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    Sound.unlock();
+    stepInDirection(dir);
+  });
+
+  // Firefly Hint Button (2.5s glowing golden footprints!)
+  function triggerFireflyHint() {
+    Sound.unlock();
+    if (state.phase !== 'play') return;
+    const r = Math.round(state.py);
+    const c = Math.round(state.px);
+    state.hintPath = findBfsPath(state.grid, state.size, r, c, state.size - 1, state.size - 1);
+    state.hintUntil = performance.now() + 2500;
+    Sound.firefly();
+  }
+
+  /* =========================================================
+     6. Painterly Canvas Rendering (Sunlit Meadow, Hedges, Characters)
+     ========================================================= */
+  function drawRoundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawStarShape(x, y, outerR, innerR, points = 5) {
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i * Math.PI) / points - Math.PI / 2;
+      const sx = x + Math.cos(a) * r;
+      const sy = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+  }
+
+  function drawHeartShape(x, y, size) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + size * 0.35);
+    ctx.bezierCurveTo(x - size, y - size * 0.35, x - size * 0.55, y - size, x, y - size * 0.3);
+    ctx.bezierCurveTo(x + size * 0.55, y - size, x + size, y - size * 0.35, x, y + size * 0.35);
+    ctx.closePath();
+  }
+
+  function drawHedgeSegment(x1, y1, x2, y2, thickness, theme, seedVal) {
+    // Soft shadow beneath hedge
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(28, 74, 24, 0.22)';
+    ctx.lineWidth = thickness + 3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 + 4);
+    ctx.lineTo(x2, y2 + 4);
+    ctx.stroke();
+
+    // Outer rich green bush edge
+    ctx.strokeStyle = theme.hedgeDark;
+    ctx.lineWidth = thickness + 2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Main bright sunlit hedge body
+    ctx.strokeStyle = theme.hedgeMain;
+    ctx.lineWidth = thickness - 2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 - 0.5);
+    ctx.lineTo(x2, y2 - 0.5);
+    ctx.stroke();
+
+    // Leafy scalloped puffs along segment
+    const steps = 3;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const bx = x1 + (x2 - x1) * t;
+      const by = y1 + (y2 - y1) * t;
+      const r = thickness * (0.42 + ((i + Math.floor(seedVal * 10)) % 2) * 0.08);
+      ctx.fillStyle = theme.hedgeLight;
+      ctx.beginPath();
+      ctx.arc(bx - thickness * 0.1, by - thickness * 0.14, r * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Tiny cheerful daisy/sparkle flower on middle of some hedges
+    if (seedVal > 0.42) {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2 - 1;
+      const col = theme.flowers[Math.floor(seedVal * 100) % theme.flowers.length];
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(mx, my, Math.max(2.6, thickness * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(mx, my, Math.max(1.2, thickness * 0.09), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSnack(s, now) {
+    const pt = cellCenter(s.r, s.c);
+    const bob = Math.sin(now * 0.005 + s.r + s.c) * (state.cellPx * 0.06);
+    const r = state.cellPx * 0.24;
+
+    ctx.save();
+    ctx.translate(pt.x, pt.y + bob);
+
+    // Warm glowing halo
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.52)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (state.theme === 'dino') {
+      // Cute plump strawberry
+      ctx.fillStyle = '#fb3b5a';
+      ctx.strokeStyle = '#9f1239';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.95);
+      ctx.bezierCurveTo(-r * 0.95, r * 0.4, -r * 0.85, -r * 0.65, 0, -r * 0.55);
+      ctx.bezierCurveTo(r * 0.85, -r * 0.65, r * 0.95, r * 0.4, 0, r * 0.95);
+      ctx.fill();
+      ctx.stroke();
+      // Leaf cap
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.32, -r * 0.56, r * 0.38, r * 0.18, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.32, -r * 0.56, r * 0.38, r * 0.18, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Seeds
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(-r * 0.26, 0, 1.6, 0, Math.PI * 2);
+      ctx.arc(r * 0.26, 0, 1.6, 0, Math.PI * 2);
+      ctx.arc(0, r * 0.36, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (state.theme === 'ultraman') {
+      // Sparkling golden star
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 2;
+      drawStarShape(0, 0, r * 1.0, r * 0.46, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-r * 0.16, -r * 0.16, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Sweet pink garden blossom
+      const petalColors = ['#f9a8d4', '#fbcfe8'];
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5 + now * 0.0008;
+        ctx.fillStyle = petalColors[i % 2];
+        ctx.strokeStyle = '#db2777';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * r * 0.48, Math.sin(a) * r * 0.48, r * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGoal(now) {
+    const pt = cellCenter(state.size - 1, state.size - 1);
+    const sway = Math.sin(now * 0.004) * (state.cellPx * 0.04);
+    const r = state.cellPx * 0.36;
+    const reunionScale = state.phase === 'reunion' ? 1 + Math.sin(state.reunionTimer * 12) * 0.1 : 1;
+
+    ctx.save();
+    ctx.translate(pt.x, pt.y + sway);
+    ctx.scale(reunionScale, reunionScale);
+
+    // Radiant goal aura
+    const aura = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.45);
+    aura.addColorStop(0, 'rgba(254, 240, 138, 0.78)');
+    aura.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (state.theme === 'dino') {
+      // Warm Smiling Mom Dino
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#065f46';
+      ctx.lineWidth = 2.6;
+      // Body
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.08, r * 0.35, r * 0.58, r * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Belly
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.22, r * 0.42, r * 0.28, r * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Head
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.12, -r * 0.26, r * 0.52, r * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Cute pink bow / flower on Mom's head
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.arc(r * 0.22, -r * 0.58, r * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(r * 0.22, -r * 0.58, r * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      // Loving eye & smile
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(-r * 0.28, -r * 0.32, r * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-r * 0.31, -r * 0.36, r * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.08, -r * 0.18, r * 0.12, r * 0.07, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#065f46';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-r * 0.28, -r * 0.16, r * 0.16, 0.2, Math.PI - 0.3);
+      ctx.stroke();
+      // Tiny floating heart above Mom
+      ctx.fillStyle = '#fb7185';
+      drawHeartShape(r * 0.46, -r * 0.72 + Math.sin(now * 0.008) * 3, r * 0.24);
+      ctx.fill();
+    } else if (state.theme === 'ultraman') {
+      // Sunlit Land of Light Castle
+      ctx.fillStyle = '#fef9c3';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 2.4;
+      // Base
+      drawRoundRect(-r * 0.72, -r * 0.1, r * 1.44, r * 0.85, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Center Tower
+      drawRoundRect(-r * 0.34, -r * 0.62, r * 0.68, r * 0.62, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Golden Spires
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.42, -r * 0.6);
+      ctx.lineTo(0, -r * 1.05);
+      ctx.lineTo(r * 0.42, -r * 0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Glowing Gate
+      ctx.fillStyle = '#60a5fa';
+      ctx.beginPath();
+      ctx.arc(0, r * 0.74, r * 0.28, Math.PI, 0);
+      ctx.fill();
+      // Shining star atop castle
+      ctx.fillStyle = '#fde047';
+      drawStarShape(0, -r * 1.05, r * 0.25, r * 0.12, 5);
+      ctx.fill();
+    } else {
+      // Giant Cheerful Smiling Sunflower
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI * 2) / 12 + now * 0.0005;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#fde047';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.7, r * 0.24, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Smiling center
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.54, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Eyes & Smile
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.arc(-r * 0.18, -r * 0.1, r * 0.09, 0, Math.PI * 2);
+      ctx.arc(r * 0.18, -r * 0.1, r * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, r * 0.04, r * 0.22, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawHero(now) {
+    const x = state.pad + (state.px + 0.5 + state.bumpOffsetX) * state.cellPx;
+    const hopY = Math.abs(Math.sin(state.hopPhase)) * state.cellPx * 0.14;
+    const idleBob = Math.sin(now * 0.0055) * state.cellPx * 0.03;
+    const y = state.pad + (state.py + 0.5 + state.bumpOffsetY) * state.cellPx - hopY + idleBob;
+    const r = state.cellPx * 0.34;
+    const hugShift = state.phase === 'reunion' ? -r * 0.45 : 0;
+
+    ctx.save();
+    ctx.translate(x + hugShift, y);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(40, 60, 20, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.78 + hopY * 0.6, r * 0.64, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.scale(state.facing, 1);
+
+    if (state.theme === 'dino') {
+      // Adorable Baby Dino
+      // Tail
+      ctx.fillStyle = '#4ade80';
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.35, r * 0.25);
+      ctx.quadraticCurveTo(-r * 0.95, r * 0.22, -r * 0.85, -r * 0.1);
+      ctx.quadraticCurveTo(-r * 0.55, 0, -r * 0.3, 0);
+      ctx.fill();
+      ctx.stroke();
+      // Back Spikes
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.32, -r * 0.2);
+      ctx.lineTo(-r * 0.55, -r * 0.08);
+      ctx.lineTo(-r * 0.36, r * 0.08);
+      ctx.fill();
+      // Body
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.06, r * 0.28, r * 0.48, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.08, r * 0.34, r * 0.24, r * 0.26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Head
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.14, -r * 0.26, r * 0.52, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Big Shiny Eye & Blush
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(r * 0.26, -r * 0.32, r * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(r * 0.3, -r * 0.36, r * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.06, -r * 0.16, r * 0.12, r * 0.07, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(r * 0.34, -r * 0.16, r * 0.16, 0.2, Math.PI - 0.5);
+      ctx.stroke();
+    } else if (state.theme === 'ultraman') {
+      // Cute Chibi Ultraman
+      // Body
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 2.4;
+      drawRoundRect(-r * 0.42, r * 0.1, r * 0.84, r * 0.62, r * 0.3);
+      ctx.fill();
+      ctx.stroke();
+      // Silver chest & glowing blue Color Timer
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.3, r * 0.12);
+      ctx.lineTo(0, r * 0.42);
+      ctx.lineTo(r * 0.3, r * 0.12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, r * 0.38, r * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Silver Head
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.28, r * 0.54, r * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Top Crest
+      ctx.fillStyle = '#cbd5e1';
+      drawRoundRect(-r * 0.1, -r * 0.9, r * 0.2, r * 0.36, 4);
+      ctx.fill();
+      ctx.stroke();
+      // Glowing Yellow Oval Eyes
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.22, -r * 0.25, r * 0.18, r * 0.13, -0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(r * 0.22, -r * 0.25, r * 0.18, r * 0.13, 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Chubby Smiling Bumblebee
+      // Fluttering translucent wings
+      const flap = Math.sin(now * 0.03) * 0.32;
+      ctx.save();
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.88)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.2, -r * 0.55, r * 0.26, r * 0.42, -0.45 + flap, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(r * 0.12, -r * 0.55, r * 0.24, r * 0.38, 0.35 - flap, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Plump golden body
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.66, r * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cute honey-brown stripes
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-r * 0.36, -r * 0.45, r * 0.18, r * 0.9);
+      ctx.fillRect(-r * 0.06, -r * 0.48, r * 0.18, r * 0.96);
+
+      // Cute Antennae
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.34, -r * 0.38);
+      ctx.quadraticCurveTo(r * 0.48, -r * 0.72, r * 0.6, -r * 0.68);
+      ctx.stroke();
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath();
+      ctx.arc(r * 0.6, -r * 0.68, r * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Happy Face
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(r * 0.38, -r * 0.1, r * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(r * 0.41, -r * 0.13, r * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.3, r * 0.08, r * 0.1, r * 0.06, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(r * 0.44, r * 0.06, r * 0.12, 0.2, Math.PI - 0.3);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawFireflyHint(now) {
+    if (now >= state.hintUntil || state.hintPath.length < 2) return;
+    const remaining = (state.hintUntil - now) / 2500;
+    const alpha = Math.min(1, remaining * 3.5) * Math.min(1, (1 - remaining) * 10 + 0.2);
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+    // Glowing golden trail footprints along BFS shortest path
+    for (let i = 0; i < state.hintPath.length - 1; i++) {
+      const a = cellCenter(state.hintPath[i].r, state.hintPath[i].c);
+      const b = cellCenter(state.hintPath[i + 1].r, state.hintPath[i + 1].c);
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+
+      for (let step = 0.25; step <= 0.78; step += 0.5) {
+        const fx = a.x + (b.x - a.x) * step;
+        const fy = a.y + (b.y - a.y) * step;
+        const pulse = 0.75 + 0.25 * Math.sin(now * 0.01 - i * 0.7);
+
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(angle);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.42)';
+        ctx.beginPath();
+        ctx.arc(0, 0, state.cellPx * 0.15 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cute tiny glowing paw/footprint
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, state.cellPx * 0.075, state.cellPx * 0.052, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(state.cellPx * 0.075, -state.cellPx * 0.04, state.cellPx * 0.025, 0, Math.PI * 2);
+        ctx.arc(state.cellPx * 0.09, 0, state.cellPx * 0.025, 0, Math.PI * 2);
+        ctx.arc(state.cellPx * 0.075, state.cellPx * 0.04, state.cellPx * 0.025, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Animated golden firefly gliding along the path!
+    const progress = ((now * 0.00075) % 1) * (state.hintPath.length - 1);
+    const segIdx = Math.min(state.hintPath.length - 2, Math.floor(progress));
+    const segT = progress - segIdx;
+    const p1 = cellCenter(state.hintPath[segIdx].r, state.hintPath[segIdx].c);
+    const p2 = cellCenter(state.hintPath[segIdx + 1].r, state.hintPath[segIdx + 1].c);
+    const gx = p1.x + (p2.x - p1.x) * segT + Math.sin(now * 0.015) * 4;
+    const gy = p1.y + (p2.y - p1.y) * segT + Math.cos(now * 0.015) * 4;
+
+    const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, state.cellPx * 0.34);
+    glow.addColorStop(0, 'rgba(255, 253, 210, 1)');
+    glow.addColorStop(0.4, 'rgba(250, 204, 21, 0.7)');
+    glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(gx, gy, state.cellPx * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawButterflies(now, dt) {
+    const s = state.canvasSize;
+    for (const b of state.butterflies) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x < 0.05 || b.x > 0.95) b.vx *= -1;
+      if (b.y < 0.05 || b.y > 0.95) b.vy *= -1;
+      b.wingPhase += dt * 11;
+
+      const bx = b.x * s;
+      const by = b.y * s + Math.sin(now * 0.004 + b.wingPhase * 0.2) * 5;
+      const flap = 0.45 + 0.55 * Math.abs(Math.sin(b.wingPhase));
+
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+      ctx.scale(b.scale, b.scale);
+
+      ctx.fillStyle = b.color;
+      ctx.strokeStyle = 'rgba(120,60,30,0.4)';
+      ctx.lineWidth = 1.2;
+      // Left wings
+      ctx.beginPath();
+      ctx.ellipse(-6 * flap, -2, 6 * flap, 4.5, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(-4.5 * flap, 4, 4.2 * flap, 3.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Right wings
+      ctx.beginPath();
+      ctx.ellipse(6 * flap, -2, 6 * flap, 4.5, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(4.5 * flap, 4, 4.2 * flap, 3.2, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Body
+      ctx.fillStyle = '#5c3a21';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 1.8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function renderMaze(now, dt) {
+    const theme = THEMES[state.theme];
+    const side = state.canvasSize;
+    const pad = state.pad;
+    const cell = state.cellPx;
+    const n = state.size;
+
+    // 1. Bright meadow backdrop
+    ctx.fillStyle = theme.grassBg;
+    ctx.fillRect(0, 0, side, side);
+
+    // 2. Soft cream stone path floor across the entire maze interior
+    ctx.fillStyle = theme.pathBase;
+    drawRoundRect(pad, pad, cell * n, cell * n, 14);
+    ctx.fill();
+
+    // Subtle soft cobblestone tiles inside each cell for warm storybook texture
+    const inset = cell * 0.12;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const x = pad + c * cell + inset;
+        const y = pad + r * cell + inset;
+        const w = cell - inset * 2;
+        ctx.fillStyle = (r + c) % 2 === 0 ? theme.pathTile : theme.pathBase;
+        drawRoundRect(x, y, w, w, cell * 0.22);
+        ctx.fill();
+        ctx.strokeStyle = theme.pathBorder;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    }
+
+    // Start pad gentle welcome marker
+    const startPt = cellCenter(0, 0);
+    ctx.fillStyle = 'rgba(74, 222, 128, 0.26)';
+    ctx.beginPath();
+    ctx.arc(startPt.x, startPt.y, cell * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Wide rounded green hedges (walls)
+    const wallThick = Math.max(9, Math.min(18, cell * 0.2));
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const g = state.grid[r][c];
+        const x1 = pad + c * cell;
+        const y1 = pad + r * cell;
+        const x2 = x1 + cell;
+        const y2 = y1 + cell;
+
+        if (g.walls.top)    drawHedgeSegment(x1, y1, x2, y1, wallThick, theme, g.seed);
+        if (g.walls.left)   drawHedgeSegment(x1, y1, x1, y2, wallThick, theme, (g.seed + 0.37) % 1);
+        if (r === n - 1 && g.walls.bottom) drawHedgeSegment(x1, y2, x2, y2, wallThick, theme, (g.seed + 0.61) % 1);
+        if (c === n - 1 && g.walls.right)  drawHedgeSegment(x2, y1, x2, y2, wallThick, theme, (g.seed + 0.83) % 1);
+      }
+    }
+
+    // 4. Firefly glowing golden footprints hint
+    drawFireflyHint(now);
+
+    // 5. Collectible Snacks
+    for (const s of state.snacks) {
+      if (!s.collected) drawSnack(s, now);
+    }
+
+    // 6. Goal & Hero
+    drawGoal(now);
+    drawHero(now);
+
+    // 7. Fluttering ambient butterflies
+    drawButterflies(now, dt);
+
+    // 8. Celebration / Snack Sparkle & Rainbow Heart Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += p.gravity * dt;
+      p.life -= p.decay * dt;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.fillStyle = p.color;
+      if (p.shape === 'heart') {
+        drawHeartShape(p.x, p.y, p.size);
+        ctx.fill();
+      } else if (p.shape === 'star') {
+        drawStarShape(p.x, p.y, p.size, p.size * 0.45, 5);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 9. Floating friendly snack popups
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatingTexts[i];
+      ft.y -= 34 * dt;
+      ft.life -= 0.9 * dt;
+      if (ft.life <= 0) {
+        state.floatingTexts.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+      ctx.font = `900 ${Math.max(14, Math.floor(cell * 0.28))}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = '#b45309';
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================
+     7. Main Animation Loop
+     ========================================================= */
+  function updateSimulation(now, dt) {
+    // Soft bump decay
+    if (state.bumpTimer > 0) {
+      state.bumpTimer = Math.max(0, state.bumpTimer - dt);
+      if (state.bumpTimer === 0) {
+        state.bumpOffsetX = 0;
+        state.bumpOffsetY = 0;
+      }
+    }
+
+    // Smooth corridor movement along moveQueue
+    if (state.phase === 'play') {
+      if (state.dragging && state.dragMoved && state.moveQueue.length === 0) {
+        updateDragSteering();
+      }
+      if (state.heldDir && state.moveQueue.length === 0) {
+        stepInDirection(state.heldDir);
+      }
+
+      if (state.moveQueue.length > 0) {
+        const next = state.moveQueue[0];
+        const dx = next.c - state.px;
+        const dy = next.r - state.py;
+        const dist = Math.hypot(dx, dy);
+        const speed = state.dragging ? 5.6 : 4.8; // cells per second — brisk and cheerful!
+
+        if (dx > 0.02) state.facing = 1;
+        else if (dx < -0.02) state.facing = -1;
+
+        const stepDist = speed * dt;
+        state.hopPhase += dt * 16;
+
+        if (dist <= stepDist) {
+          state.px = next.c;
+          state.py = next.r;
+          state.moveQueue.shift();
+          Sound.step();
+          checkCellArrival(next.r, next.c);
+        } else {
+          state.px += (dx / dist) * stepDist;
+          state.py += (dy / dist) * stepDist;
+        }
+      } else {
+        state.hopPhase = 0;
+      }
+    } else if (state.phase === 'reunion') {
+      state.reunionTimer += dt;
+      state.hopPhase = state.reunionTimer * 12;
+      if (state.reunionTimer >= 1.5) {
+        openWinModal();
+      }
+    }
+  }
+
+  function loop(now) {
+    if (!state.lastTime) state.lastTime = now;
+    const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+    state.lastTime = now;
+
+    updateSimulation(now, dt);
+    renderMaze(now, dt);
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     8. Bind UI Controls & Responsive Resize
+     ========================================================= */
+  document.querySelectorAll('[data-theme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      Sound.unlock();
+      const next = btn.dataset.theme;
+      if (next === state.theme && state.phase === 'play') return;
+      state.theme = next;
+      document.querySelectorAll('[data-theme]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme));
+      });
+      Sound.step();
+      startNewMaze();
+    });
+  });
+
+  document.querySelectorAll('[data-size]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      Sound.unlock();
+      const next = Number(btn.dataset.size);
+      if (next === state.size && state.phase === 'play') return;
+      state.size = next;
+      document.querySelectorAll('[data-size]').forEach(b => {
+        b.setAttribute('aria-pressed', String(Number(b.dataset.size) === state.size));
+      });
+      Sound.step();
+      startNewMaze();
+    });
+  });
+
+  els.hintBtn.addEventListener('click', triggerFireflyHint);
+
+  els.newMazeBtn.addEventListener('click', () => {
+    Sound.unlock();
+    Sound.step();
+    startNewMaze();
+  });
+
+  els.playAgainBtn.addEventListener('click', () => {
+    Sound.unlock();
+    Sound.step();
+    startNewMaze();
+  });
+
+  els.muteBtn.addEventListener('click', () => {
+    const muted = Sound.toggleMute();
+    els.muteBtn.textContent = muted ? '🔇' : '🔊';
+    els.muteBtn.setAttribute('aria-pressed', String(muted));
+    els.muteBtn.setAttribute('aria-label', muted ? '开启声音' : '关闭声音');
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resizeCanvas, 60);
+  });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(resizeCanvas, 120);
+  });
+
+  // Boot
+  initButterflies();
+  startNewMaze();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

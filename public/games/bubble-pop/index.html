@@ -1,0 +1,1712 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7dd3fc">
+<title>彩虹泡泡消消乐 · 小恐龙泡泡龙</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2338bdf8'/%3E%3Ccircle cx='24' cy='26' r='12' fill='%23ff6b8b' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='42' cy='28' r='11' fill='%23ffd43b' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='42' r='11' fill='%234ade80' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#3d2817;
+  --font:"Yuanti SC","Hiragino Sans GB","PingFang SC","Microsoft YaHei",ui-rounded,system-ui,sans-serif;
+  --safe-t:max(8px,env(safe-area-inset-top));
+  --safe-b:max(8px,env(safe-area-inset-bottom));
+  --safe-l:max(10px,env(safe-area-inset-left));
+  --safe-r:max(10px,env(safe-area-inset-right));
+}
+html,body{
+  width:100%;height:100%;margin:0;padding:0;
+  overflow:hidden;overscroll-behavior:none;
+  font-family:var(--font);color:var(--ink);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  background:#7dd3fc;
+}
+body{
+  height:100dvh;
+  display:flex;flex-direction:column;
+  position:relative;
+  touch-action:manipulation;
+}
+[hidden]{display:none!important}
+
+/* Top HUD Bar */
+.hud{
+  position:relative;z-index:20;flex:none;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:var(--safe-t) var(--safe-r) 6px var(--safe-l);
+  min-height:clamp(54px,8.2dvh,68px);
+}
+.hud-left,.hud-center,.hud-right{display:flex;align-items:center;gap:8px}
+.hud-center{min-width:0}
+
+.pill-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:clamp(40px,6.2dvh,48px);padding:0 clamp(11px,1.8vw,16px);
+  border-radius:999px;border:3px solid #5c3a1e;
+  background:linear-gradient(180deg,#fffef8 0%,#ffefc2 80%,#ffd97d 100%);
+  box-shadow:0 4px 0 #5c3a1e,0 6px 12px rgba(55,34,12,.16);
+  color:var(--ink);font-weight:900;font-size:clamp(13px,2.1vmin,17px);
+  text-decoration:none;cursor:pointer;white-space:nowrap;
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.pill-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #5c3a1e}
+.pill-btn.icon-only{width:clamp(40px,6.2dvh,48px);padding:0;font-size:clamp(18px,2.8vmin,22px)}
+
+.status-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  height:clamp(40px,6.2dvh,48px);padding:0 clamp(12px,2vw,18px);
+  border-radius:999px;border:3px solid #5c3a1e;
+  background:linear-gradient(180deg,#ffffff 0%,#e0f7ff 100%);
+  box-shadow:0 4px 0 #5c3a1e;
+  font-weight:900;font-size:clamp(14px,2.2vmin,18px);white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.rainbow-meter{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:999px;
+  background:linear-gradient(90deg,#ffe4e6,#fef3c7,#dcfce7,#dbeafe,#f3e8ff);
+  border:2px solid rgba(92,58,30,.22);
+  font-size:clamp(12px,1.9vmin,15px);
+}
+@media (max-width: 560px){
+  .hud{
+    flex-wrap:wrap;row-gap:6px;column-gap:6px;
+    padding:var(--safe-t) var(--safe-r) 4px var(--safe-l);
+    min-height:auto;
+  }
+  .hud-left{order:1}
+  .hud-right{order:2}
+  .hud-center{order:3;flex:1 0 100%;justify-content:center}
+  .pill-btn{height:38px;padding:0 12px;font-size:14px}
+  .pill-btn.icon-only{width:38px;height:38px;font-size:18px}
+  .status-pill{height:34px;padding:0 12px;font-size:13px;gap:6px}
+  .rainbow-meter{font-size:12px;padding:1px 7px}
+  .toast{top:clamp(94px,14dvh,118px)}
+}
+
+/* Main Canvas Wrap */
+.stage{
+  position:relative;z-index:10;flex:1;min-height:0;
+  width:100%;overflow:hidden;
+  padding-bottom:var(--safe-b);
+}
+#gameCanvas{
+  display:block;width:100%;height:100%;
+  touch-action:none;cursor:crosshair;
+}
+
+/* Gentle Rainbow Helper Button (only appears when 1-2 tricky bubbles remain after many shots) */
+#helper-btn{
+  position:absolute;left:50%;bottom:clamp(12px,2.4dvh,22px);
+  transform:translateX(-50%);z-index:22;
+  padding:10px 20px;border-radius:999px;border:3.5px solid #fff;
+  background:linear-gradient(90deg,#ff6b9d,#ffb703,#4ade80,#38bdf8,#a855f7);
+  color:#fff;font-weight:1000;font-size:clamp(15px,2.6vmin,20px);
+  text-shadow:0 2px 3px rgba(60,20,80,.35);
+  box-shadow:0 6px 20px rgba(90,40,140,.32),0 0 0 4px rgba(255,255,255,.55);
+  cursor:pointer;white-space:nowrap;
+  animation:helperPulse 1.4s ease-in-out infinite;
+}
+@keyframes helperPulse{
+  0%,100%{transform:translateX(-50%) scale(1)}
+  50%{transform:translateX(-50%) scale(1.07)}
+}
+
+/* Floating Toast */
+.toast{
+  position:fixed;left:50%;top:clamp(60px,10dvh,80px);
+  transform:translateX(-50%) scale(.88);z-index:25;pointer-events:none;opacity:0;
+  padding:7px 18px;border-radius:999px;border:3px solid #fff;
+  background:linear-gradient(135deg,#ff7eb3,#ffb703);
+  color:#fff;font-weight:900;font-size:clamp(15px,2.5vmin,20px);
+  box-shadow:0 6px 16px rgba(60,30,10,.22);
+  text-shadow:0 2px 0 rgba(120,30,50,.28);white-space:nowrap;
+  transition:opacity .22s ease,transform .22s cubic-bezier(.34,1.56,.64,1);
+}
+.toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+
+/* Overlays */
+.overlay{
+  position:fixed;inset:0;z-index:40;
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;
+  background:rgba(30,68,108,.36);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.modal{
+  width:min(93vw,490px);max-height:92dvh;overflow-y:auto;
+  background:linear-gradient(180deg,#fffef9 0%,#fff5dc 100%);
+  border:4px solid #5c3a1e;border-radius:30px;
+  padding:clamp(16px,3dvh,26px) clamp(16px,3vw,26px);
+  box-shadow:0 12px 0 #5c3a1e,0 22px 42px rgba(24,36,56,.28);
+  text-align:center;
+}
+.modal-title{
+  margin:0 0 6px;font-size:clamp(24px,4.6vmin,34px);font-weight:1000;
+  color:#e14d7b;text-shadow:0 2px 0 #ffdce8;
+}
+.modal-sub{
+  margin:0 0 14px;font-size:clamp(13px,2.3vmin,17px);font-weight:700;color:#6c472a;line-height:1.45;
+}
+.scene-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px;
+}
+.scene-card{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:12px 6px;border-radius:20px;border:3.5px solid #cbb089;
+  background:#fffdf7;cursor:pointer;
+  box-shadow:0 5px 0 #cbb089;
+  transition:transform .14s ease,border-color .14s ease,background .14s ease;
+}
+.scene-card .emoji{font-size:clamp(26px,5vmin,36px);line-height:1.1}
+.scene-card .name{font-size:clamp(14px,2.3vmin,17px);font-weight:900;color:#4a2b14}
+.scene-card .count{font-size:clamp(11px,1.8vmin,13px);font-weight:700;color:#7c5838}
+.scene-card.selected{
+  border-color:#0ea5e9;background:linear-gradient(180deg,#f0f9ff,#dff4ff);
+  box-shadow:0 5px 0 #0284c7,0 0 0 4px rgba(56,189,248,.32);
+  transform:translateY(-2px);
+}
+.tip-strip{
+  display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  margin:0 0 16px;padding:9px 12px;border-radius:16px;
+  background:#fff;border:2px solid #ecd9b5;
+  font-size:clamp(12px,2vmin,14px);font-weight:800;color:#6c472a;
+}
+.cta-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:clamp(12px,2.2dvh,16px) 18px;
+  border-radius:999px;border:3.5px solid #5c3a1e;
+  background:linear-gradient(180deg,#ffd43b 0%,#ff9f1c 100%);
+  box-shadow:0 6px 0 #5c3a1e,0 10px 18px rgba(217,119,6,.24);
+  color:#4a260b;font-size:clamp(17px,3vmin,22px);font-weight:1000;
+  text-decoration:none;cursor:pointer;
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.cta-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #5c3a1e}
+.cta-btn.secondary{
+  background:linear-gradient(180deg,#e0f2fe 0%,#93c5fd 100%);
+  border-color:#2b5a8c;box-shadow:0 6px 0 #2b5a8c;color:#1e3a5f;
+}
+.cta-btn.secondary:active{box-shadow:0 2px 0 #2b5a8c}
+
+.rest-box{
+  margin:12px 0 18px;padding:12px 14px;border-radius:18px;
+  background:#effaf0;border:2.5px dashed #52b765;
+  color:#235c32;font-size:clamp(14px,2.4vmin,17px);font-weight:800;line-height:1.5;
+}
+.end-actions{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+}
+.end-actions .cta-btn{font-size:clamp(15px,2.5vmin,19px);padding:12px 10px}
+.rainbow-hero{
+  font-size:clamp(42px,8vmin,64px);line-height:1.1;margin:4px 0 8px;
+}
+</style>
+</head>
+<body>
+
+<!-- Top HUD -->
+<header class="hud">
+  <div class="hud-left">
+    <a id="hub-home-fab" class="pill-btn" href="../../index.html" aria-label="返回小游戏乐园">🏠 乐园</a>
+  </div>
+  <div class="hud-center">
+    <div class="status-pill" aria-label="剩余泡泡数量">
+      <span id="scene-badge">☁️</span>
+      <span>还剩 <strong id="remain-count">16</strong> 个</span>
+      <span id="rainbow-pill" class="rainbow-meter" title="每4个出现1个彩虹万能泡泡">🌈</span>
+    </div>
+  </div>
+  <div class="hud-right">
+    <button id="scene-btn" class="pill-btn" type="button" aria-label="切换场景">🎨 换场景</button>
+    <button id="mute-btn" class="pill-btn icon-only" type="button" aria-label="开关声音">🔊</button>
+  </div>
+</header>
+
+<div id="toast" class="toast" aria-live="polite"></div>
+
+<!-- Main Canvas Stage -->
+<main class="stage">
+  <canvas id="gameCanvas" aria-label="彩虹泡泡消消乐画布"></canvas>
+  <button id="helper-btn" type="button" hidden>🌈 彩虹清屏帮手</button>
+</main>
+
+<!-- Start / Scene Selector Overlay -->
+<div id="start-overlay" class="overlay">
+  <div class="modal">
+    <h1 class="modal-title">🦕 彩虹泡泡消消乐</h1>
+    <p class="modal-sub">点一点或拖一拖屏幕，帮小恐龙把彩虹泡泡全部消掉吧！</p>
+    <div class="scene-grid" role="radiogroup" aria-label="选择场景">
+      <button type="button" class="scene-card selected" data-scene="sky" aria-checked="true">
+        <span class="emoji">☁️</span>
+        <span class="name">阳光天空</span>
+        <span class="count">16 个大泡泡</span>
+      </button>
+      <button type="button" class="scene-card" data-scene="ocean" aria-checked="false">
+        <span class="emoji">🐚</span>
+        <span class="name">果冻海洋</span>
+        <span class="count">18 个大泡泡</span>
+      </button>
+      <button type="button" class="scene-card" data-scene="candy" aria-checked="false">
+        <span class="emoji">🍬</span>
+        <span class="name">糖果花园</span>
+        <span class="count">15 个大泡泡</span>
+      </button>
+    </div>
+    <div class="tip-strip">
+      <span>✨ 2个同色就能消</span>
+      <span>🌈 每4发必出彩虹万能泡</span>
+    </div>
+    <button id="start-btn" type="button" class="cta-btn">🫧 开始吹泡泡！</button>
+  </div>
+</div>
+
+<!-- Calm Ending Modal -->
+<div id="end-overlay" class="overlay" hidden>
+  <div class="modal">
+    <div class="rainbow-hero">🌈🦕✨</div>
+    <h2 class="modal-title">🎉 泡泡全消掉啦！</h2>
+    <p id="end-sub" class="modal-sub">小恐龙为你鼓掌，真是泡泡小高手！</p>
+    <div class="rest-box">泡泡全消掉啦！深呼吸，休息一下眼睛吧 👀💧</div>
+    <div class="end-actions">
+      <a class="cta-btn secondary" href="../../index.html">🏠 换一个玩</a>
+      <button id="replay-btn" type="button" class="cta-btn">🔄 再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---- Constants & Theme Definitions ---- */
+  const COLS = 7;
+  const MAX_ROWS = 10;
+  const RAINBOW = 99;
+
+  // 4 vivid, kid-friendly & shape-coded bubble colors
+  const BUBBLE_COLORS = [
+    { name: '草莓红', fill: '#ff5e84', light: '#ffc2d1', dark: '#d62856', icon: 'heart' },
+    { name: '阳光黄', fill: '#ffd43b', light: '#fff3bf', dark: '#e69500', icon: 'star'  },
+    { name: '天空蓝', fill: '#38b6ff', light: '#c7ecff', dark: '#0284c7', icon: 'drop'  },
+    { name: '薄荷绿', fill: '#4cd964', light: '#c8f7d0', dark: '#1f9d45', icon: 'leaf'  }
+  ];
+
+  // 3 themed scenes with fresh 15–18 large-bubble layouts
+  const SCENES = {
+    sky: {
+      id: 'sky',
+      name: '阳光天空',
+      emoji: '☁️',
+      bgTop: '#5fc4ff',
+      bgMid: '#a7e4ff',
+      bgBot: '#e8f9e4',
+      frameBg: 'rgba(255,255,255,0.28)',
+      frameStroke: 'rgba(255,255,255,0.78)',
+      // 7 + 6 + 3 = 16 bubbles
+      pattern: [
+        [0, 0, 1, 2, 2, 3, 3],
+        [0, 1, 1, 2, 3, 3],
+        [-1, -1, 1, 0, 2, -1, -1]
+      ]
+    },
+    ocean: {
+      id: 'ocean',
+      name: '果冻海洋',
+      emoji: '🐚',
+      bgTop: '#22b8cf',
+      bgMid: '#66d9e8',
+      bgBot: '#c5f6fa',
+      frameBg: 'rgba(255,255,255,0.22)',
+      frameStroke: 'rgba(224,250,255,0.82)',
+      // 7 + 6 + 5 = 18 bubbles
+      pattern: [
+        [2, 2, 3, 3, 1, 0, 0],
+        [2, 3, 1, 1, 0, 2],
+        [-1, 3, 1, 0, 0, 2, -1]
+      ]
+    },
+    candy: {
+      id: 'candy',
+      name: '糖果花园',
+      emoji: '🍬',
+      bgTop: '#ffafd2',
+      bgMid: '#ffe2ec',
+      bgBot: '#fff6d6',
+      frameBg: 'rgba(255,255,255,0.34)',
+      frameStroke: 'rgba(255,255,255,0.86)',
+      // 5 + 6 + 4 = 15 bubbles
+      pattern: [
+        [-1, 0, 0, 1, 3, 3, -1],
+        [0, 1, 1, 3, 2, 2],
+        [-1, -1, 1, 2, 2, 0, -1]
+      ]
+    }
+  };
+
+  /* ---- Web Audio API SFX ---- */
+  let audioCtx = null;
+  let muted = false;
+
+  function unlockAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(f1, f2, dur, type, vol, delay = 0) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(f1, now);
+    if (f2 && f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function sfxShoot(isRainbow) {
+    if (isRainbow) {
+      playTone(440, 880, 0.14, 'triangle', 0.14, 0);
+      playTone(660, 1320, 0.16, 'sine', 0.12, 0.05);
+    } else {
+      playTone(320, 620, 0.12, 'sine', 0.13, 0);
+    }
+  }
+
+  function sfxBounce() {
+    playTone(360, 480, 0.07, 'sine', 0.09);
+  }
+
+  function sfxStick() {
+    playTone(280, 220, 0.09, 'sine', 0.1);
+  }
+
+  function sfxPopChain(count, isRainbow) {
+    const pentatonic = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+    const pops = Math.min(count, 8);
+    for (let i = 0; i < pops; i++) {
+      const f = pentatonic[i % pentatonic.length];
+      playTone(f * 0.9, f * 1.12, 0.16, isRainbow ? 'triangle' : 'sine', 0.14, i * 0.055);
+    }
+  }
+
+  function sfxVictory() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((n, i) => playTone(n, n * 1.01, 0.24, 'triangle', 0.14, i * 0.1));
+  }
+
+  function sfxClick() {
+    playTone(500, 680, 0.08, 'triangle', 0.1);
+  }
+
+  /* ---- DOM Refs ---- */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const sceneBadge = document.getElementById('scene-badge');
+  const remainCountEl = document.getElementById('remain-count');
+  const rainbowPill = document.getElementById('rainbow-pill');
+  const sceneBtn = document.getElementById('scene-btn');
+  const muteBtn = document.getElementById('mute-btn');
+  const helperBtn = document.getElementById('helper-btn');
+  const toastEl = document.getElementById('toast');
+  const startOverlay = document.getElementById('start-overlay');
+  const startBtn = document.getElementById('start-btn');
+  const endOverlay = document.getElementById('end-overlay');
+  const endSub = document.getElementById('end-sub');
+  const replayBtn = document.getElementById('replay-btn');
+
+  /* ---- Layout & Geometry ---- */
+  let cssW = 360;
+  let cssH = 600;
+  let dpr = 1;
+  let boardX = 20;
+  let boardY = 12;
+  let boardW = 320;
+  let boardH = 540;
+  let R = 22;
+  let ROW_H = 38;
+  let launchX = 180;
+  let launchY = 500;
+
+  function computeLayout() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    cssW = Math.max(260, rect.width);
+    cssH = Math.max(260, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padX = Math.max(10, cssW * 0.03);
+    const padY = Math.max(6, cssH * 0.015);
+    const availW = cssW - padX * 2;
+    const availH = cssH - padY * 2;
+
+    // Fit board cleanly for both portrait & landscape
+    boardH = Math.min(availH, 760);
+    boardW = Math.min(availW, boardH * 0.84, 580);
+    // On short landscape screens, ensure enough vertical space for 7 rows + dino
+    if (boardW > boardH * 0.92) boardW = boardH * 0.92;
+    R = boardW / (COLS * 2);
+    ROW_H = R * Math.sqrt(3);
+
+    boardX = (cssW - boardW) / 2;
+    boardY = (cssH - boardH) / 2;
+    launchX = boardX + boardW / 2;
+    launchY = boardY + boardH - Math.max(R * 2.4, 54);
+  }
+
+  function rowCols(r) {
+    return r % 2 === 0 ? COLS : COLS - 1;
+  }
+
+  function cellCenter(r, c) {
+    return {
+      x: boardX + R + c * (2 * R) + (r % 2 === 1 ? R : 0),
+      y: boardY + R + r * ROW_H
+    };
+  }
+
+  function getNeighbors(r, c) {
+    const dirs = (r % 2 === 0)
+      ? [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]
+      : [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]];
+    const res = [];
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < MAX_ROWS && nc >= 0 && nc < rowCols(nr)) {
+        res.push([nr, nc]);
+      }
+    }
+    return res;
+  }
+
+  /* ---- Game State ---- */
+  let currentSceneKey = 'sky';
+  let grid = [];
+  let active = false;
+  let won = false;
+  let shotNumber = 0; // total shots fired
+  let shotsSincePop = 0;
+  let currentColor = 0;
+  let nextColor = 1;
+  let aimAngle = -Math.PI / 2;
+  let isDragging = false;
+  let pointerId = null;
+  let flying = null; // { x, y, vx, vy, color }
+  let dinoBounce = 0;
+  let helperComet = null;
+
+  const particles = [];
+  const floatTexts = [];
+  const bgAmbient = [];
+  let toastTimer = null;
+
+  function initAmbient() {
+    bgAmbient.length = 0;
+    for (let i = 0; i < 16; i++) {
+      bgAmbient.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 4 + Math.random() * 12,
+        speed: 0.015 + Math.random() * 0.03,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
+  }
+
+  function getRemainingColors() {
+    const set = new Set();
+    for (let r = 0; r < MAX_ROWS; r++) {
+      for (let c = 0; c < rowCols(r); c++) {
+        const val = grid[r][c];
+        if (val !== null && val !== RAINBOW) set.add(val);
+      }
+    }
+    return Array.from(set);
+  }
+
+  function countBubbles() {
+    let n = 0;
+    for (let r = 0; r < MAX_ROWS; r++) {
+      for (let c = 0; c < rowCols(r); c++) {
+        if (grid[r][c] !== null) n++;
+      }
+    }
+    return n;
+  }
+
+  function pickBoardColor() {
+    const colors = getRemainingColors();
+    if (colors.length === 0) return 0;
+    return colors[Math.floor(Math.random() * colors.length)];
+  }
+
+  function isShotRainbow(oneBasedShotIndex) {
+    // Every 4th bubble is a Rainbow Wild Bubble (#4, #8, #12...)
+    return oneBasedShotIndex > 0 && oneBasedShotIndex % 4 === 0;
+  }
+
+  function refreshQueueColors() {
+    const colors = getRemainingColors();
+    if (colors.length === 0) return;
+    if (currentColor !== RAINBOW && !colors.includes(currentColor)) {
+      currentColor = pickBoardColor();
+    }
+    if (nextColor !== RAINBOW && !colors.includes(nextColor)) {
+      nextColor = pickBoardColor();
+    }
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const rem = countBubbles();
+    remainCountEl.textContent = String(rem);
+    sceneBadge.textContent = SCENES[currentSceneKey].emoji;
+    const untilRainbow = 4 - ((shotNumber + 1) % 4 || 4);
+    if (currentColor === RAINBOW) {
+      rainbowPill.textContent = '🌈 万能泡就绪!';
+    } else if (nextColor === RAINBOW || untilRainbow === 1) {
+      rainbowPill.textContent = '🌈 下一发万能!';
+    } else {
+      rainbowPill.textContent = `🌈 ${untilRainbow}发后`;
+    }
+
+    // Show gentle helper if 1-2 tricky bubbles remain after several shots
+    const showHelper = active && !won && rem > 0 && rem <= 2 && (shotsSincePop >= 2 || shotNumber >= 10);
+    helperBtn.hidden = !showHelper;
+  }
+
+  function loadScene(sceneKey) {
+    currentSceneKey = sceneKey;
+    const scene = SCENES[sceneKey];
+    grid = [];
+    for (let r = 0; r < MAX_ROWS; r++) {
+      const row = new Array(rowCols(r)).fill(null);
+      if (r < scene.pattern.length) {
+        const p = scene.pattern[r];
+        for (let c = 0; c < Math.min(row.length, p.length); c++) {
+          if (p[c] >= 0) row[c] = p[c];
+        }
+      }
+      grid.push(row);
+    }
+
+    shotNumber = 0;
+    shotsSincePop = 0;
+    flying = null;
+    helperComet = null;
+    won = false;
+    active = true;
+    aimAngle = -Math.PI / 2;
+    particles.length = 0;
+    floatTexts.length = 0;
+
+    currentColor = pickBoardColor();
+    nextColor = pickBoardColor();
+    startOverlay.hidden = true;
+    endOverlay.hidden = true;
+    updateHUD();
+  }
+
+  /* ---- Particles & Float Text ---- */
+  function spawnPopParticles(x, y, colorIdx, big) {
+    const count = big ? 16 : 11;
+    const palette = colorIdx === RAINBOW
+      ? ['#ff5e84', '#ffd43b', '#4cd964', '#38b6ff', '#c084fc']
+      : [BUBBLE_COLORS[colorIdx].fill, BUBBLE_COLORS[colorIdx].light, '#fff', '#ffd43b'];
+    // Ring wave
+    particles.push({
+      type: 'ring', x, y, r: R * 0.6, maxR: R * (big ? 2.6 : 1.9),
+      color: palette[0], life: 1, decay: 0.045
+    });
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const spd = (1.6 + Math.random() * 3.6) * (R / 22);
+      particles.push({
+        type: i % 3 === 0 ? 'star' : 'dot',
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.2,
+        size: (4 + Math.random() * 5) * (R / 22),
+        color: palette[i % palette.length],
+        life: 1,
+        decay: 0.02 + Math.random() * 0.018
+      });
+    }
+  }
+
+  function spawnFloatText(x, y, text, color) {
+    floatTexts.push({
+      x: Math.max(boardX + 60, Math.min(boardX + boardW - 60, x)),
+      y, text, color: color || '#ff5e84', life: 1
+    });
+  }
+
+  /* ---- Shooting & Forgiving Hex Matching ---- */
+  function updateAimFromPoint(px, py) {
+    const dx = px - launchX;
+    const dy = py - launchY;
+    let ang = Math.atan2(dy, dx);
+    // Keep aim strictly upward (between -164 deg and -16 deg)
+    const minAng = -Math.PI + 0.28;
+    const maxAng = -0.28;
+    if (ang > 0) {
+      ang = dx < 0 ? minAng : maxAng;
+    } else {
+      ang = Math.max(minAng, Math.min(maxAng, ang));
+    }
+    aimAngle = ang;
+  }
+
+  function fireBubble() {
+    if (!active || won || flying || helperComet) return;
+    const speed = R * 38;
+    const color = currentColor;
+    flying = {
+      x: launchX,
+      y: launchY,
+      vx: Math.cos(aimAngle) * speed,
+      vy: Math.sin(aimAngle) * speed,
+      color
+    };
+    dinoBounce = 1;
+    sfxShoot(color === RAINBOW);
+
+    // Advance queue: next bubble becomes current, generate new next
+    shotNumber++;
+    currentColor = nextColor;
+    // The bubble queued for shotNumber + 2 (1-based)
+    const upcomingShotIndex = shotNumber + 2;
+    nextColor = isShotRainbow(upcomingShotIndex) ? RAINBOW : pickBoardColor();
+    updateHUD();
+  }
+
+  function findBestSnapCell(fx, fy, hitCell, bubbleColor) {
+    const candidates = [];
+    const seen = new Set();
+    const addCand = (r, c) => {
+      if (r < 0 || r >= MAX_ROWS || c < 0 || c >= rowCols(r)) return;
+      if (grid[r][c] !== null) return;
+      const key = `${r},${c}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      candidates.push([r, c]);
+    };
+
+    if (hitCell) {
+      for (const [nr, nc] of getNeighbors(hitCell[0], hitCell[1])) {
+        addCand(nr, nc);
+      }
+    } else {
+      // Hit ceiling: check top row cells
+      for (let c = 0; c < rowCols(0); c++) addCand(0, c);
+    }
+
+    // Fallback scan nearby empty cells if needed
+    if (candidates.length === 0) {
+      for (let r = 0; r < MAX_ROWS; r++) {
+        for (let c = 0; c < rowCols(r); c++) addCand(r, c);
+      }
+    }
+
+    let best = candidates[0];
+    let bestScore = Infinity;
+
+    for (const [r, c] of candidates) {
+      const pos = cellCenter(r, c);
+      const dist = Math.hypot(pos.x - fx, pos.y - fy);
+      // Generous magnetic bonus if adjacent to a matching color!
+      let matchBonus = 0;
+      const nbs = getNeighbors(r, c);
+      for (const [nr, nc] of nbs) {
+        const v = grid[nr][nc];
+        if (v !== null && (bubbleColor === RAINBOW || v === bubbleColor || v === RAINBOW)) {
+          matchBonus = R * 0.92;
+          break;
+        }
+      }
+      const score = dist - matchBonus;
+      if (score < bestScore) {
+        bestScore = score;
+        best = [r, c];
+      }
+    }
+    return best;
+  }
+
+  function floodSameColor(startR, startC, targetColor, visitedSet) {
+    const group = [];
+    const stack = [[startR, startC]];
+    const keyOf = (r, c) => `${r},${c}`;
+    visitedSet.add(keyOf(startR, startC));
+
+    while (stack.length > 0) {
+      const [r, c] = stack.pop();
+      group.push([r, c]);
+      for (const [nr, nc] of getNeighbors(r, c)) {
+        const k = keyOf(nr, nc);
+        if (visitedSet.has(k)) continue;
+        const val = grid[nr][nc];
+        if (val === targetColor || val === RAINBOW) {
+          visitedSet.add(k);
+          stack.push([nr, nc]);
+        }
+      }
+    }
+    return group;
+  }
+
+  function popDisconnectedFloating() {
+    // BFS from row 0 to find all anchored bubbles
+    const anchored = new Set();
+    const queue = [];
+    for (let c = 0; c < rowCols(0); c++) {
+      if (grid[0][c] !== null) {
+        anchored.add(`0,${c}`);
+        queue.push([0, c]);
+      }
+    }
+    while (queue.length > 0) {
+      const [r, c] = queue.shift();
+      for (const [nr, nc] of getNeighbors(r, c)) {
+        const k = `${nr},${nc}`;
+        if (!anchored.has(k) && grid[nr][nc] !== null) {
+          anchored.add(k);
+          queue.push([nr, nc]);
+        }
+      }
+    }
+
+    let dropped = 0;
+    for (let r = 0; r < MAX_ROWS; r++) {
+      for (let c = 0; c < rowCols(r); c++) {
+        if (grid[r][c] !== null && !anchored.has(`${r},${c}`)) {
+          const col = grid[r][c];
+          const pos = cellCenter(r, c);
+          grid[r][c] = null;
+          spawnPopParticles(pos.x, pos.y, col, true);
+          dropped++;
+        }
+      }
+    }
+    return dropped;
+  }
+
+  function gentleBreezeSafetyCheck() {
+    // Never let bubbles crowd the baby dino (zero scary fail state!)
+    let lowestOccupied = -1;
+    for (let r = MAX_ROWS - 1; r >= 0; r--) {
+      if (grid[r].some(v => v !== null)) {
+        lowestOccupied = r;
+        break;
+      }
+    }
+    if (lowestOccupied >= MAX_ROWS - 2) {
+      let cleared = 0;
+      for (let c = 0; c < rowCols(lowestOccupied); c++) {
+        if (grid[lowestOccupied][c] !== null) {
+          const col = grid[lowestOccupied][c];
+          const pos = cellCenter(lowestOccupied, c);
+          grid[lowestOccupied][c] = null;
+          spawnPopParticles(pos.x, pos.y, col, true);
+          cleared++;
+        }
+      }
+      if (cleared > 0) {
+        sfxPopChain(cleared, true);
+        showToast('🌈 小恐龙吹出彩虹风，帮你想办法啦！');
+      }
+    }
+  }
+
+  function landBubble(hitCell) {
+    const bubble = flying;
+    flying = null;
+    const snap = findBestSnapCell(bubble.x, bubble.y, hitCell, bubble.color);
+    if (!snap) return;
+    const [sr, sc] = snap;
+    grid[sr][sc] = bubble.color;
+
+    let popped = [];
+    const isRainbow = bubble.color === RAINBOW;
+
+    if (isRainbow) {
+      // Rainbow Wild Bubble: pops itself + EVERY color group it touches!
+      const visited = new Set([`${sr},${sc}`]);
+      popped.push([sr, sc]);
+      const nbs = getNeighbors(sr, sc);
+      for (const [nr, nc] of nbs) {
+        const val = grid[nr][nc];
+        if (val !== null && !visited.has(`${nr},${nc}`)) {
+          const grp = floodSameColor(nr, nc, val, visited);
+          popped.push(...grp);
+        }
+      }
+      // If rainbow landed alone on ceiling with no neighbors, lovingly pop nearest bubble too!
+      if (popped.length === 1) {
+        let nearest = null;
+        let bestD = Infinity;
+        const p0 = cellCenter(sr, sc);
+        for (let r = 0; r < MAX_ROWS; r++) {
+          for (let c = 0; c < rowCols(r); c++) {
+            if ((r !== sr || c !== sc) && grid[r][c] !== null) {
+              const p = cellCenter(r, c);
+              const d = Math.hypot(p.x - p0.x, p.y - p0.y);
+              if (d < bestD) { bestD = d; nearest = [r, c]; }
+            }
+          }
+        }
+        if (nearest) popped.push(nearest);
+      }
+    } else {
+      // Forgiving 4yo rule: 2 or more connected same-color bubbles pop!
+      const visited = new Set();
+      const grp = floodSameColor(sr, sc, bubble.color, visited);
+      if (grp.length >= 2) {
+        popped = grp;
+      }
+    }
+
+    if (popped.length > 0) {
+      shotsSincePop = 0;
+      let sumX = 0, sumY = 0;
+      for (const [pr, pc] of popped) {
+        const col = grid[pr][pc];
+        const pos = cellCenter(pr, pc);
+        sumX += pos.x;
+        sumY += pos.y;
+        grid[pr][pc] = null;
+        spawnPopParticles(pos.x, pos.y, col === null ? RAINBOW : col, isRainbow);
+      }
+      const dropped = popDisconnectedFloating();
+      const total = popped.length + dropped;
+      sfxPopChain(total, isRainbow || dropped > 0);
+
+      const cx = sumX / popped.length;
+      const cy = sumY / popped.length;
+      if (isRainbow) {
+        spawnFloatText(cx, cy, `🌈 彩虹大消除 +${total}!`, '#a855f7');
+      } else if (dropped > 0) {
+        spawnFloatText(cx, cy, `✨ 哇！连消 ${total} 个！`, '#ff5e84');
+      } else {
+        const cheers = ['波！真棒！', '消掉啦！✨', '好厉害！', '太棒啦！'];
+        spawnFloatText(cx, cy, cheers[Math.floor(Math.random() * cheers.length)], '#f59e0b');
+      }
+    } else {
+      shotsSincePop++;
+      sfxStick();
+      gentleBreezeSafetyCheck();
+    }
+
+    const rem = countBubbles();
+    if (rem === 0) {
+      triggerVictory();
+    } else {
+      refreshQueueColors();
+    }
+  }
+
+  function activateRainbowHelper() {
+    if (!active || won || helperComet) return;
+    unlockAudio();
+    helperBtn.hidden = true;
+    sfxShoot(true);
+    // Collect remaining bubbles and sweep them with a rainbow comet!
+    const targets = [];
+    for (let r = 0; r < MAX_ROWS; r++) {
+      for (let c = 0; c < rowCols(r); c++) {
+        if (grid[r][c] !== null) targets.push([r, c]);
+      }
+    }
+    if (targets.length === 0) return;
+    helperComet = {
+      x: launchX,
+      y: launchY,
+      targets,
+      idx: 0
+    };
+    showToast('🌈 彩虹小星星来帮忙啦！');
+  }
+
+  function triggerVictory() {
+    won = true;
+    active = false;
+    helperBtn.hidden = true;
+    updateHUD();
+    sfxVictory();
+
+    // Joyful rainbow celebration bursts on canvas
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => {
+        const rx = boardX + boardW * (0.18 + Math.random() * 0.64);
+        const ry = boardY + boardH * (0.2 + Math.random() * 0.45);
+        spawnPopParticles(rx, ry, RAINBOW, true);
+      }, i * 110);
+    }
+
+    setTimeout(() => {
+      const scene = SCENES[currentSceneKey];
+      endSub.textContent = `你在「${scene.emoji} ${scene.name}」消掉了全部泡泡，小恐龙为你鼓掌！`;
+      endOverlay.hidden = false;
+    }, 760);
+  }
+
+  /* ---- Update Loop ---- */
+  function stepPhysics(dt) {
+    if (dinoBounce > 0) dinoBounce = Math.max(0, dinoBounce - dt * 4.2);
+
+    // Ambient floating shapes
+    for (const a of bgAmbient) {
+      a.y -= a.speed * dt;
+      if (a.y < -0.06) {
+        a.y = 1.06;
+        a.x = Math.random();
+      }
+    }
+
+    // Flying bubble with sub-stepping (zero tunneling!)
+    if (flying) {
+      const totalDist = Math.hypot(flying.vx * dt, flying.vy * dt);
+      const maxStep = Math.max(4, R * 0.24);
+      const steps = Math.max(1, Math.ceil(totalDist / maxStep));
+      const subDt = dt / steps;
+
+      for (let s = 0; s < steps; s++) {
+        if (!flying) break;
+        flying.x += flying.vx * subDt;
+        flying.y += flying.vy * subDt;
+
+        // Left / right wall bounce
+        const minX = boardX + R;
+        const maxX = boardX + boardW - R;
+        if (flying.x < minX) {
+          flying.x = minX + (minX - flying.x);
+          flying.vx = Math.abs(flying.vx);
+          sfxBounce();
+        } else if (flying.x > maxX) {
+          flying.x = maxX - (flying.x - maxX);
+          flying.vx = -Math.abs(flying.vx);
+          sfxBounce();
+        }
+
+        // Top ceiling hit
+        if (flying.y <= boardY + R) {
+          flying.y = boardY + R;
+          landBubble(null);
+          break;
+        }
+
+        // Check collision with existing grid bubbles
+        let hit = null;
+        let hitDist = Infinity;
+        const hitThresh = R * 1.82;
+        for (let r = 0; r < MAX_ROWS; r++) {
+          for (let c = 0; c < rowCols(r); c++) {
+            if (grid[r][c] === null) continue;
+            const pos = cellCenter(r, c);
+            const d = Math.hypot(flying.x - pos.x, flying.y - pos.y);
+            if (d <= hitThresh && d < hitDist) {
+              hitDist = d;
+              hit = [r, c];
+            }
+          }
+        }
+        if (hit) {
+          landBubble(hit);
+          break;
+        }
+      }
+    }
+
+    // Gentle Rainbow Helper Comet
+    if (helperComet) {
+      const target = helperComet.targets[helperComet.idx];
+      if (!target) {
+        helperComet = null;
+        if (countBubbles() === 0 && !won) triggerVictory();
+      } else {
+        const pos = cellCenter(target[0], target[1]);
+        const dx = pos.x - helperComet.x;
+        const dy = pos.y - helperComet.y;
+        const dist = Math.hypot(dx, dy);
+        const spd = R * 30 * dt;
+        // Trail sparkle
+        particles.push({
+          type: 'star',
+          x: helperComet.x, y: helperComet.y,
+          vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5,
+          size: 5, color: ['#ff5e84','#ffd43b','#4cd964','#38b6ff'][Math.floor(Math.random()*4)],
+          life: 0.7, decay: 0.04
+        });
+        if (dist <= spd + R * 0.4) {
+          const [tr, tc] = target;
+          if (grid[tr][tc] !== null) {
+            const col = grid[tr][tc];
+            grid[tr][tc] = null;
+            spawnPopParticles(pos.x, pos.y, col, true);
+            sfxPopChain(2, true);
+          }
+          helperComet.idx++;
+          updateHUD();
+        } else {
+          helperComet.x += (dx / dist) * spd;
+          helperComet.y += (dy / dist) * spd;
+        }
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      if (p.type === 'ring') {
+        p.r += (p.maxR - p.r) * 0.16;
+      } else {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.11;
+      }
+    }
+
+    // Floating texts
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.y -= 0.75;
+      ft.life -= 0.017;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+  }
+
+  /* ---- Rendering ---- */
+  function drawSceneBackdrop(t) {
+    const scene = SCENES[currentSceneKey];
+    const grad = ctx.createLinearGradient(0, 0, 0, cssH);
+    grad.addColorStop(0, scene.bgTop);
+    grad.addColorStop(0.58, scene.bgMid);
+    grad.addColorStop(1, scene.bgBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // Theme-specific soft scenery
+    ctx.save();
+    if (scene.id === 'sky') {
+      // Soft distant rainbow arch
+      const rCx = cssW * 0.5;
+      const rCy = cssH * 0.85;
+      const rBase = Math.min(cssW, cssH) * 0.52;
+      const rColors = ['rgba(255,107,139,.18)','rgba(255,209,102,.18)','rgba(76,217,100,.18)','rgba(56,182,255,.18)'];
+      rColors.forEach((c, i) => {
+        ctx.beginPath();
+        ctx.arc(rCx, rCy, rBase - i * 14, Math.PI, 0);
+        ctx.strokeStyle = c;
+        ctx.lineWidth = 14;
+        ctx.stroke();
+      });
+      // Fluffy clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.62)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 0.31 + t * 0.008) % 1.2 - 0.1) * cssW;
+        const cy = cssH * (0.14 + (i % 2) * 0.16);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+        ctx.arc(cx + 22, cy - 6, 30, 0, Math.PI * 2);
+        ctx.arc(cx + 46, cy, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (scene.id === 'ocean') {
+      // Gentle underwater sunbeams
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        const x = cssW * (0.15 + i * 0.24);
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 48, 0);
+        ctx.lineTo(x - 36, cssH);
+        ctx.lineTo(x - 95, cssH);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Rising ambient bubbles
+      for (const a of bgAmbient) {
+        const ax = a.x * cssW + Math.sin(t * 2 + a.phase) * 8;
+        const ay = a.y * cssH;
+        ctx.beginPath();
+        ctx.arc(ax, ay, a.r * 0.7, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    } else {
+      // Candy Garden soft pastel hills & floating sparkles
+      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx.beginPath();
+      ctx.arc(cssW * 0.22, cssH * 1.04, cssW * 0.42, Math.PI, 0);
+      ctx.arc(cssW * 0.78, cssH * 1.06, cssW * 0.44, Math.PI, 0);
+      ctx.fill();
+      for (const a of bgAmbient) {
+        const ax = a.x * cssW;
+        const ay = a.y * cssH;
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.beginPath();
+        ctx.arc(ax, ay, a.r * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Soft glass playfield frame
+    ctx.save();
+    roundRectPath(ctx, boardX - 6, boardY - 6, boardW + 12, boardH + 12, 26);
+    ctx.fillStyle = scene.frameBg;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = scene.frameStroke;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function roundRectPath(c, x, y, w, h, rad) {
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  function drawStarShape(c, x, y, spikes, outerR, innerR) {
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
+    c.beginPath();
+    c.moveTo(x, y - outerR);
+    for (let i = 0; i < spikes; i++) {
+      c.lineTo(x + Math.cos(rot) * outerR, y + Math.sin(rot) * outerR);
+      rot += step;
+      c.lineTo(x + Math.cos(rot) * innerR, y + Math.sin(rot) * innerR);
+      rot += step;
+    }
+    c.closePath();
+  }
+
+  function drawBubble(x, y, radius, colorIdx, t) {
+    ctx.save();
+    if (colorIdx === RAINBOW) {
+      // Swirling iridescent rainbow wild bubble!
+      const ang = t * 1.8;
+      const gx = Math.cos(ang) * radius;
+      const gy = Math.sin(ang) * radius;
+      const grad = ctx.createLinearGradient(x - gx, y - gy, x + gx, y + gy);
+      const stops = ['#ff5e84', '#ffd43b', '#4cd964', '#38b6ff', '#c084fc'];
+      for (let i = 0; i < stops.length; i++) {
+        grad.addColorStop(i / (stops.length - 1), stops[i]);
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, radius - 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // Golden sparkle star inside
+      ctx.fillStyle = '#fffef0';
+      drawStarShape(ctx, x, y, 5, radius * 0.5, radius * 0.24);
+      ctx.fill();
+    } else {
+      const col = BUBBLE_COLORS[colorIdx] || BUBBLE_COLORS[0];
+      const grad = ctx.createRadialGradient(
+        x - radius * 0.32, y - radius * 0.34, radius * 0.12,
+        x, y, radius
+      );
+      grad.addColorStop(0, col.light);
+      grad.addColorStop(0.55, col.fill);
+      grad.addColorStop(1, col.dark);
+
+      ctx.beginPath();
+      ctx.arc(x, y, radius - 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.stroke();
+
+      // Cute subtle inner symbol for effortless color recognition
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      if (col.icon === 'star') {
+        drawStarShape(ctx, x, y + radius * 0.06, 5, radius * 0.36, radius * 0.17);
+        ctx.fill();
+      } else if (col.icon === 'heart') {
+        const s = radius * 0.26;
+        ctx.beginPath();
+        ctx.moveTo(x, y + s * 1.1);
+        ctx.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.9, y - s * 1.5, x, y - s * 0.45);
+        ctx.bezierCurveTo(x + s * 0.9, y - s * 1.5, x + s * 1.6, y - s * 0.2, x, y + s * 1.1);
+        ctx.fill();
+      } else if (col.icon === 'drop') {
+        const s = radius * 0.34;
+        ctx.beginPath();
+        ctx.moveTo(x, y - s);
+        ctx.quadraticCurveTo(x + s, y + s * 0.35, x, y + s);
+        ctx.quadraticCurveTo(x - s, y + s * 0.35, x, y - s);
+        ctx.fill();
+      } else {
+        const s = radius * 0.22;
+        ctx.beginPath();
+        ctx.arc(x - s * 0.7, y, s, 0, Math.PI * 2);
+        ctx.arc(x + s * 0.7, y, s, 0, Math.PI * 2);
+        ctx.arc(x, y - s * 0.7, s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Glossy bubble highlight
+    ctx.beginPath();
+    ctx.ellipse(x - radius * 0.32, y - radius * 0.34, radius * 0.26, radius * 0.15, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(x + radius * 0.35, y + radius * 0.35, radius * 0.09, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.48)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRainbowAimLine(t) {
+    if (!active || won || flying || helperComet) return;
+    const rainbow = ['#ff5e84', '#ff9f1c', '#ffd43b', '#4cd964', '#38b6ff', '#a855f7'];
+    let x = launchX;
+    let y = launchY;
+    let dx = Math.cos(aimAngle);
+    let dy = Math.sin(aimAngle);
+    const minX = boardX + R;
+    const maxX = boardX + boardW - R;
+    const step = Math.max(12, R * 0.72);
+    const offset = (t * 48) % step;
+    let bounces = 0;
+
+    ctx.save();
+    for (let i = 0; i < 24; i++) {
+      const dist = i === 0 ? offset + R * 1.15 : step;
+      let nx = x + dx * dist;
+      let ny = y + dy * dist;
+
+      // Wall bounce preview
+      if (nx < minX) {
+        nx = minX + (minX - nx);
+        dx = Math.abs(dx);
+        bounces++;
+      } else if (nx > maxX) {
+        nx = maxX - (nx - maxX);
+        dx = -Math.abs(dx);
+        bounces++;
+      }
+      x = nx;
+      y = ny;
+
+      if (bounces > 1 || y <= boardY + R * 0.8) break;
+
+      // Stop dotted line if hitting a grid bubble
+      let touched = false;
+      for (let r = 0; r < MAX_ROWS; r++) {
+        for (let c = 0; c < rowCols(r); c++) {
+          if (grid[r][c] === null) continue;
+          const pos = cellCenter(r, c);
+          if (Math.hypot(x - pos.x, y - pos.y) <= R * 1.78) {
+            touched = true;
+            break;
+          }
+        }
+        if (touched) break;
+      }
+
+      const dotR = Math.max(3.6, R * 0.19) * (1 - i * 0.015);
+      ctx.beginPath();
+      ctx.arc(x, y, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = rainbow[i % rainbow.length];
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      if (touched) {
+        // Gentle target halo
+        ctx.beginPath();
+        ctx.arc(x, y, R * 0.55, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawBabyDinoLauncher(t) {
+    const scale = Math.max(0.68, Math.min(1.22, R / 26));
+    const bounceY = Math.sin(dinoBounce * Math.PI) * 8 * scale;
+    const idleY = Math.sin(t * 2.8) * 2.5 * scale;
+    const cx = launchX;
+    const cy = launchY + R * 1.15 - bounceY + idleY;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Cute soft shadow
+    ctx.fillStyle = 'rgba(40,70,50,0.16)';
+    ctx.beginPath();
+    ctx.ellipse(0, 28, 44, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cute dinosaur back plates (sunny yellow)
+    ctx.fillStyle = '#ffd43b';
+    ctx.strokeStyle = '#1b5e35';
+    ctx.lineWidth = 2.6;
+    [[-34, 4, -0.5], [-37, 16, -0.8], [34, 4, 0.5], [37, 16, 0.8]].forEach(([px, py, rot]) => {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Chubby mint-green baby dino body
+    ctx.fillStyle = '#5cd67d';
+    ctx.strokeStyle = '#1b5e35';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 36, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream tummy
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.ellipse(0, 12, 22, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cute smiling eyes looking slightly toward aim
+    const lookX = Math.cos(aimAngle) * 2.6;
+    const lookY = Math.sin(aimAngle) * 2;
+    [-13, 13].forEach(ex => {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex, -7, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1b5e35';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#24170c';
+      ctx.beginPath();
+      ctx.arc(ex + lookX, -7 + lookY, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex + lookX + 1.4, -8.5 + lookY, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(255,122,162,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(-22, 1, 5.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(22, 1, 5.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Happy smile
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.strokeStyle = '#1b5e35';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Little arms holding the bubble launcher
+    ctx.fillStyle = '#5cd67d';
+    ctx.strokeStyle = '#1b5e35';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.ellipse(-24, -14, 9, 6, 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(24, -14, 9, 6, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Launcher wand ring behind current bubble
+    ctx.save();
+    ctx.translate(launchX, launchY);
+    ctx.rotate(aimAngle + Math.PI / 2);
+    ctx.fillStyle = '#ffd43b';
+    ctx.strokeStyle = '#5c3a1e';
+    ctx.lineWidth = 2.8;
+    roundRectPath(ctx, -R * 0.45, -R * 0.1, R * 0.9, R * 0.95, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Current bubble sitting in dino's launcher
+    if (!flying && !won && active) {
+      drawBubble(launchX, launchY, R * 0.96, currentColor, t);
+    }
+
+    // Next bubble preview in a cozy little nest on the right
+    if (!won && active) {
+      const nx = Math.min(boardX + boardW - R * 1.1, launchX + R * 2.8);
+      const ny = launchY + R * 0.72;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(nx, ny, R * 0.78, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#5c3a1e';
+      ctx.stroke();
+      ctx.restore();
+      drawBubble(nx, ny, R * 0.62, nextColor, t);
+
+      ctx.save();
+      ctx.font = `900 ${Math.max(10, Math.round(R * 0.42))}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.fillStyle = '#5c3a1e';
+      ctx.textAlign = 'center';
+      ctx.fillText('下一个', nx, ny + R * 1.18);
+      ctx.restore();
+    }
+  }
+
+  function render(ts) {
+    const t = ts * 0.001;
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    drawSceneBackdrop(t);
+
+    // Draw grid bubbles with subtle cheerful bobbing
+    for (let r = 0; r < MAX_ROWS; r++) {
+      for (let c = 0; c < rowCols(r); c++) {
+        const col = grid[r][c];
+        if (col === null) continue;
+        const pos = cellCenter(r, c);
+        const bob = Math.sin(t * 2.4 + r * 0.7 + c * 0.5) * 1.6;
+        drawBubble(pos.x, pos.y + bob, R * 0.97, col, t);
+      }
+    }
+
+    // Dotted rainbow aim line
+    drawRainbowAimLine(t);
+
+    // Baby dinosaur & current/next bubble
+    drawBabyDinoLauncher(t);
+
+    // Flying bubble
+    if (flying) {
+      drawBubble(flying.x, flying.y, R * 0.96, flying.color, t);
+    }
+
+    // Helper comet
+    if (helperComet) {
+      drawBubble(helperComet.x, helperComet.y, R * 0.82, RAINBOW, t);
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      if (p.type === 'ring') {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      } else if (p.type === 'star') {
+        ctx.fillStyle = p.color;
+        drawStarShape(ctx, p.x, p.y, 5, p.size * 1.35, p.size * 0.6);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Cheer floating texts
+    for (const ft of floatTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+      ctx.font = `900 ${Math.max(16, Math.round(R * 0.78))}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.04, (ts - lastTs) / 1000);
+    lastTs = ts;
+    stepPhysics(dt);
+    render(ts);
+    requestAnimationFrame(loop);
+  }
+
+  /* ---- Pointer Input (Tap or Drag anywhere on board!) ---- */
+  function canvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!active || won) return;
+    e.preventDefault();
+    unlockAudio();
+    const pt = canvasCoords(e);
+
+    // Check if tapping the "next bubble" nest to swap colors
+    const nx = Math.min(boardX + boardW - R * 1.1, launchX + R * 2.8);
+    const ny = launchY + R * 0.72;
+    if (!flying && Math.hypot(pt.x - nx, pt.y - ny) <= R * 1.15) {
+      const tmp = currentColor;
+      currentColor = nextColor;
+      nextColor = tmp;
+      sfxClick();
+      updateHUD();
+      return;
+    }
+
+    isDragging = true;
+    pointerId = e.pointerId;
+    if (canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    updateAimFromPoint(pt.x, pt.y);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!active || won) return;
+    if (isDragging && e.pointerId === pointerId) {
+      const pt = canvasCoords(e);
+      updateAimFromPoint(pt.x, pt.y);
+    } else if (e.pointerType === 'mouse' && !isDragging) {
+      const pt = canvasCoords(e);
+      updateAimFromPoint(pt.x, pt.y);
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (!isDragging || e.pointerId !== pointerId) return;
+    const pt = canvasCoords(e);
+    updateAimFromPoint(pt.x, pt.y);
+    isDragging = false;
+    pointerId = null;
+    fireBubble();
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    isDragging = false;
+    pointerId = null;
+  });
+
+  /* ---- UI Controls ---- */
+  document.querySelectorAll('.scene-card').forEach(card => {
+    card.addEventListener('click', () => {
+      unlockAudio();
+      sfxClick();
+      currentSceneKey = card.dataset.scene;
+      document.querySelectorAll('.scene-card').forEach(c => {
+        const sel = c === card;
+        c.classList.toggle('selected', sel);
+        c.setAttribute('aria-checked', String(sel));
+      });
+    });
+  });
+
+  startBtn.addEventListener('click', () => {
+    unlockAudio();
+    sfxClick();
+    loadScene(currentSceneKey);
+  });
+
+  sceneBtn.addEventListener('click', () => {
+    unlockAudio();
+    sfxClick();
+    active = false;
+    helperBtn.hidden = true;
+    startOverlay.hidden = false;
+  });
+
+  replayBtn.addEventListener('click', () => {
+    unlockAudio();
+    sfxClick();
+    endOverlay.hidden = true;
+    startOverlay.hidden = false;
+  });
+
+  helperBtn.addEventListener('click', activateRainbowHelper);
+
+  muteBtn.addEventListener('click', () => {
+    unlockAudio();
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-label', muted ? '开启声音' : '关闭声音');
+    if (!muted) sfxClick();
+  });
+
+  window.addEventListener('resize', computeLayout);
+  if (window.ResizeObserver) {
+    new ResizeObserver(computeLayout).observe(canvas.parentElement);
+  }
+
+  /* ---- Boot ---- */
+  initAmbient();
+  computeLayout();
+  // Pre-render the default scene behind the start overlay so it looks vibrant immediately
+  loadScene('sky');
+  active = false;
+  startOverlay.hidden = false;
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

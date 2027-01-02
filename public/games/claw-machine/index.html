@@ -1,0 +1,2765 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ff9ec7">
+<title>魔法抓娃娃机</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='16' fill='%23ff7eb3' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M32 14v12M20 34c0-7 5-10 12-10s12 3 12 10M20 34l6 10M44 34l-6 10' fill='none' stroke='%23fff8d6' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='46' r='6' fill='%23ffe066'/%3E%3C/svg%3E">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --font: "Yuanti SC", "Hiragino Maru Gothic ProN", "PingFang SC", "Microsoft YaHei", ui-rounded, system-ui, sans-serif;
+  --ink: #4b2d1f;
+  --cream: #fffdf5;
+  --gold: #ffd447;
+  --coral: #ff5c6c;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: var(--font);
+  color: var(--ink);
+  background: linear-gradient(180deg, #ffe7f3 0%, #fff4dc 52%, #dff6ff 100%);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+[hidden] { display: none !important; }
+button, a {
+  font-family: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Soft playful room backdrop */
+#app {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: max(6px, var(--safe-top));
+  padding-bottom: max(8px, var(--safe-bottom));
+  padding-left: max(8px, var(--safe-left));
+  padding-right: max(8px, var(--safe-right));
+  overflow: hidden;
+  transition: background 0.45s ease;
+}
+#app[data-theme="dino"] {
+  background: radial-gradient(circle at 20% 18%, #e9ffdf 0%, transparent 45%),
+              radial-gradient(circle at 82% 22%, #fff3c4 0%, transparent 42%),
+              linear-gradient(180deg, #c7f2c2 0%, #ecffd9 55%, #bfe9ff 100%);
+}
+#app[data-theme="ultraman"] {
+  background: radial-gradient(circle at 18% 18%, #d7ecff 0%, transparent 45%),
+              radial-gradient(circle at 82% 20%, #f1dcff 0%, transparent 45%),
+              linear-gradient(180deg, #b8dcff 0%, #e1f1ff 55%, #cfe0ff 100%);
+}
+#app[data-theme="plant"] {
+  background: radial-gradient(circle at 22% 16%, #fff7be 0%, transparent 45%),
+              radial-gradient(circle at 80% 24%, #ffd8d8 0%, transparent 44%),
+              linear-gradient(180deg, #ffe7ba 0%, #fff7dc 55%, #d6f5c9 100%);
+}
+#app[data-theme="rainbow"] {
+  background: radial-gradient(circle at 18% 15%, #ffd9ee 0%, transparent 44%),
+              radial-gradient(circle at 82% 20%, #d4f4ff 0%, transparent 44%),
+              linear-gradient(180deg, #ffd8ec 0%, #fff5d6 52%, #d4f1ff 100%);
+}
+
+/* Decorative clouds */
+.bg-deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.bg-cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  filter: blur(1px);
+}
+.bg-cloud::before, .bg-cloud::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: 50%;
+}
+.c1 { width: 130px; height: 42px; top: 8%; left: 4%; }
+.c1::before { width: 58px; height: 58px; top: -24px; left: 20px; }
+.c1::after { width: 44px; height: 44px; top: -16px; left: 62px; }
+.c2 { width: 150px; height: 46px; top: 12%; right: 6%; }
+.c2::before { width: 62px; height: 62px; top: -26px; left: 26px; }
+.c2::after { width: 50px; height: 50px; top: -18px; left: 74px; }
+.c3 { width: 110px; height: 36px; bottom: 24%; left: 2%; opacity: 0.6; }
+.c3::before { width: 48px; height: 48px; top: -20px; left: 16px; }
+.c3::after { width: 38px; height: 38px; top: -14px; left: 50px; }
+
+/* Top HUD Bar */
+.top-bar {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  flex: 0 0 auto;
+}
+.top-left, .top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: clamp(38px, 5.4dvh, 48px);
+  padding: 0 clamp(11px, 1.8vw, 16px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffef8 0%, #fff1c9 100%);
+  border: 3px solid #7d4a26;
+  box-shadow: 0 3px 0 #663a1c, 0 5px 12px rgba(75, 45, 31, 0.16);
+  font-size: clamp(13px, 2vw, 16px);
+  font-weight: 900;
+  color: #5b3319;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.pill-btn:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: 0 1px 0 #663a1c, 0 2px 6px rgba(75, 45, 31, 0.15);
+}
+#hub-home-fab {
+  z-index: 30;
+  background: linear-gradient(180deg, #fffef9 0%, #ffeec2 100%);
+}
+#switchMachineBtn {
+  background: linear-gradient(180deg, #fff9ff 0%, #ffd8f0 100%);
+  border-color: #8f3c68;
+  box-shadow: 0 3px 0 #702a50, 0 5px 12px rgba(112, 42, 80, 0.16);
+  color: #6b2248;
+}
+#muteBtn {
+  width: clamp(38px, 5.4dvh, 48px);
+  padding: 0;
+  font-size: clamp(17px, 2.5vw, 22px);
+}
+
+/* 5-Grab Star Token Counter */
+.token-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1vw, 8px);
+  height: clamp(38px, 5.4dvh, 48px);
+  padding: 0 clamp(10px, 1.8vw, 16px);
+  border-radius: 999px;
+  background: rgba(255, 253, 244, 0.94);
+  border: 3px solid #7d4a26;
+  box-shadow: 0 3px 0 #663a1c, 0 5px 12px rgba(75, 45, 31, 0.14);
+  min-width: 0;
+}
+.token-label {
+  font-size: clamp(12px, 1.7vw, 15px);
+  font-weight: 900;
+  color: #7c4a22;
+  white-space: nowrap;
+}
+.stars-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, 0.6vw, 5px);
+}
+.star-token {
+  width: clamp(20px, 3.1dvh, 28px);
+  height: clamp(20px, 3.1dvh, 28px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+}
+.star-token svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.star-token.used {
+  opacity: 0.28;
+  transform: scale(0.76);
+  filter: grayscale(0.9);
+}
+.star-token.pop {
+  animation: tokenPop 0.45s ease;
+}
+@keyframes tokenPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.42) rotate(14deg); }
+  100% { transform: scale(0.76); }
+}
+
+/* Main Claw Machine Canvas Stage */
+.machine-stage {
+  position: relative;
+  z-index: 5;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0;
+}
+#gameCanvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  touch-action: none;
+  cursor: pointer;
+  filter: drop-shadow(0 10px 22px rgba(74, 42, 26, 0.2));
+}
+
+/* Friendly floating hint toast */
+#toastBubble {
+  position: absolute;
+  top: clamp(6px, 1.2dvh, 14px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px) scale(0.94);
+  z-index: 15;
+  pointer-events: none;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 253, 244, 0.96);
+  border: 3px solid #ff944d;
+  box-shadow: 0 4px 0 rgba(214, 108, 35, 0.35), 0 8px 18px rgba(75, 45, 31, 0.16);
+  font-size: clamp(13px, 2.2vw, 17px);
+  font-weight: 900;
+  color: #6b3416;
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#toastBubble.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* Bottom Chunky Arcade Control Deck */
+.control-deck {
+  position: relative;
+  z-index: 20;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(8px, 2vw, 18px);
+  padding: clamp(8px, 1.3dvh, 12px) clamp(12px, 2.4vw, 22px);
+  border-radius: clamp(20px, 3vw, 28px);
+  background: linear-gradient(180deg, #fffaf0 0%, #ffe6b8 100%);
+  border: 4px solid #7d4a26;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.85), 0 5px 0 #663a1c, 0 10px 20px rgba(75,45,31,0.18);
+}
+.move-group {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.8vw, 14px);
+  flex: 1.15 1 0;
+}
+.arcade-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: clamp(56px, 9.2dvh, 76px);
+  border-radius: clamp(18px, 2.6vw, 24px);
+  font-weight: 1000;
+  cursor: pointer;
+  border: 4px solid #6b3b1c;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.move-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  background: linear-gradient(180deg, #7be0ff 0%, #37b4f5 65%, #1d96db 100%);
+  color: #ffffff;
+  font-size: clamp(17px, 2.8vw, 24px);
+  text-shadow: 0 2px 0 rgba(15, 72, 120, 0.55);
+  box-shadow: inset 0 4px 0 rgba(255,255,255,0.55), 0 6px 0 #136ea3, 0 9px 14px rgba(19,110,163,0.28);
+  border-color: #146394;
+}
+.move-btn:active, .move-btn.pressed {
+  transform: translateY(4px) scale(0.97);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 2px 0 #136ea3, 0 3px 6px rgba(19,110,163,0.25);
+}
+.move-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+  filter: saturate(0.6);
+}
+
+.grab-btn {
+  flex: 1.05 1 0;
+  min-width: clamp(132px, 32vw, 210px);
+  background: linear-gradient(180deg, #ff8b7b 0%, #ff4f64 60%, #e42b47 100%);
+  color: #fffef6;
+  font-size: clamp(19px, 3.1vw, 27px);
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 0 rgba(130, 12, 32, 0.55);
+  border-color: #9e1b30;
+  box-shadow: inset 0 4px 0 rgba(255,255,255,0.5), 0 6px 0 #a31930, 0 0 0 0 rgba(255, 79, 100, 0.55), 0 10px 18px rgba(196, 28, 56, 0.35);
+}
+.grab-btn.ready {
+  animation: grabPulse 1.55s infinite ease-in-out;
+}
+@keyframes grabPulse {
+  0%, 100% {
+    box-shadow: inset 0 4px 0 rgba(255,255,255,0.55), 0 6px 0 #a31930, 0 0 0 0 rgba(255, 89, 108, 0.55), 0 10px 18px rgba(196, 28, 56, 0.35);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: inset 0 4px 0 rgba(255,255,255,0.7), 0 6px 0 #a31930, 0 0 0 10px rgba(255, 89, 108, 0), 0 12px 22px rgba(255, 79, 100, 0.48);
+    transform: scale(1.025);
+  }
+}
+.grab-btn:active, .grab-btn.pressed {
+  animation: none;
+  transform: translateY(4px) scale(0.96);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 2px 0 #a31930, 0 3px 8px rgba(196, 28, 56, 0.3);
+}
+.grab-btn:disabled {
+  animation: none;
+  opacity: 0.62;
+  cursor: default;
+  filter: grayscale(0.25);
+}
+
+/* Overlays (Machine Selector & Round Showcase) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(58, 34, 52, 0.46);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
+}
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  max-height: 94dvh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #fffef9 0%, #fff4dc 100%);
+  border: 5px solid #7d4a26;
+  border-radius: 30px;
+  box-shadow: inset 0 4px 0 rgba(255,255,255,0.9), 0 10px 0 #663a1c, 0 20px 44px rgba(45, 22, 12, 0.36);
+  padding: clamp(14px, 2.5dvh, 24px) clamp(14px, 2.6vw, 26px);
+  text-align: center;
+  animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.86) translateY(18px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: #fff2d6;
+  border: 3px solid #7d4a26;
+  font-size: 14px;
+  font-weight: 900;
+  color: #6b3818;
+  cursor: pointer;
+}
+.modal-title {
+  margin: 0 0 4px;
+  font-size: clamp(22px, 3.8vw, 32px);
+  font-weight: 1000;
+  color: #ff5678;
+  text-shadow: 0 2px 0 #fff, 0 4px 0 rgba(180, 62, 92, 0.22);
+}
+.modal-sub {
+  margin: 0 0 clamp(10px, 1.8dvh, 16px);
+  font-size: clamp(13px, 2.1vw, 17px);
+  font-weight: 800;
+  color: #7c4d2d;
+}
+
+/* 2x2 Machine Picker Grid */
+.machine-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 1.8vw, 16px);
+}
+.machine-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(10px, 1.5dvh, 14px) 10px clamp(10px, 1.6dvh, 14px);
+  border-radius: 22px;
+  border: 4px solid #7d4a26;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.75), 0 5px 0 rgba(102, 58, 28, 0.55);
+}
+.machine-card:hover { transform: translateY(-2px) scale(1.015); }
+.machine-card:active { transform: translateY(3px) scale(0.97); box-shadow: 0 2px 0 rgba(102, 58, 28, 0.55); }
+.machine-card[data-m="dino"] { background: linear-gradient(180deg, #e5ffda 0%, #a9f0a8 100%); border-color: #2f7d41; }
+.machine-card[data-m="ultraman"] { background: linear-gradient(180deg, #e2f1ff 0%, #a5d4ff 100%); border-color: #29599c; }
+.machine-card[data-m="plant"] { background: linear-gradient(180deg, #fff6cc 0%, #ffd584 100%); border-color: #a66218; }
+.machine-card[data-m="rainbow"] { background: linear-gradient(135deg, #ffd6ec 0%, #fff2b8 50%, #c8f0ff 100%); border-color: #963b7a; }
+.machine-preview {
+  width: 100%;
+  max-width: 240px;
+  height: clamp(72px, 12.5dvh, 108px);
+  display: block;
+  margin-bottom: 6px;
+}
+.machine-name {
+  font-size: clamp(16px, 2.6vw, 21px);
+  font-weight: 1000;
+  color: #4b2a19;
+  line-height: 1.2;
+}
+.machine-desc {
+  margin-top: 3px;
+  font-size: clamp(11.5px, 1.65vw, 13.5px);
+  font-weight: 800;
+  color: #6b4229;
+  opacity: 0.92;
+}
+.machine-badge {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ff5b77;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(170, 35, 65, 0.3);
+}
+
+/* End-of-Round Plushie Shelf Showcase */
+.shelf-box {
+  background: linear-gradient(180deg, #fff5dc 0%, #f6dca8 100%);
+  border: 4px solid #b8783e;
+  border-radius: 22px;
+  padding: clamp(10px, 1.8dvh, 16px) 10px 12px;
+  margin: 8px 0 12px;
+  box-shadow: inset 0 4px 10px rgba(155, 95, 36, 0.16);
+}
+.shelf-dolls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(8px, 1.8vw, 14px);
+  min-height: 104px;
+}
+.shelf-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.72);
+  border: 2.5px solid #e2b472;
+  border-radius: 18px;
+  padding: 6px 8px 7px;
+  width: clamp(82px, 16vw, 108px);
+  animation: dollBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes dollBounce {
+  from { opacity: 0; transform: translateY(16px) scale(0.75); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.shelf-item canvas {
+  width: clamp(62px, 11vw, 80px);
+  height: clamp(62px, 11vw, 80px);
+  display: block;
+}
+.shelf-item span {
+  margin-top: 3px;
+  font-size: clamp(11.5px, 1.7vw, 13.5px);
+  font-weight: 900;
+  color: #5c3318;
+  white-space: nowrap;
+}
+.shelf-empty {
+  font-size: clamp(14px, 2.2vw, 17px);
+  font-weight: 900;
+  color: #8c562c;
+  padding: 18px 10px;
+}
+.shelf-plank {
+  height: 10px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #d79654 0%, #a9692d 100%);
+  box-shadow: 0 3px 0 rgba(112, 62, 20, 0.4);
+}
+.rest-note {
+  display: inline-block;
+  margin: 2px auto 14px;
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: #e8f8ff;
+  border: 2.5px solid #6ec3eb;
+  font-size: clamp(13px, 2vw, 16px);
+  font-weight: 900;
+  color: #1e5f80;
+  line-height: 1.45;
+}
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 20px;
+  min-width: 138px;
+  border-radius: 999px;
+  border: 3.5px solid #6b3b1c;
+  font-size: clamp(15px, 2.2vw, 18px);
+  font-weight: 1000;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+.action-btn:active { transform: translateY(3px) scale(0.97); }
+.btn-home {
+  background: linear-gradient(180deg, #fffef6 0%, #ffe699 100%);
+  color: #5b3319;
+  box-shadow: 0 4px 0 #7a4b21;
+}
+.btn-replay {
+  background: linear-gradient(180deg, #86efac 0%, #34d399 100%);
+  color: #0b4a2f;
+  border-color: #166534;
+  box-shadow: 0 4px 0 #166534;
+}
+.btn-switch {
+  background: linear-gradient(180deg, #ffd1ea 0%, #ff8fc7 100%);
+  color: #6b1a44;
+  border-color: #8f275c;
+  box-shadow: 0 4px 0 #8f275c;
+}
+
+/* Landscape compact phones */
+@media (max-height: 520px) and (orientation: landscape) {
+  #app {
+    padding-top: max(4px, var(--safe-top));
+    padding-bottom: max(4px, var(--safe-bottom));
+  }
+  .top-bar { padding-bottom: 2px; }
+  .pill-btn, .token-bar { height: 34px; font-size: 13px; border-width: 2.5px; }
+  #muteBtn { width: 34px; font-size: 16px; }
+  .star-token { width: 18px; height: 18px; }
+  .control-deck { padding: 5px 12px; border-width: 3px; }
+  .arcade-btn { height: 46px; font-size: 16px; border-width: 3px; }
+  .machine-preview { height: 60px; }
+  .modal-card { padding: 12px 16px; }
+}
+@media (max-width: 440px) {
+  .token-label { display: none; }
+  .pill-btn { padding: 0 10px; font-size: 13px; }
+  .control-deck { padding: 7px 10px; gap: 7px; }
+  .move-group { gap: 7px; }
+  .arcade-btn { height: clamp(54px, 8.6dvh, 66px); font-size: 16px; }
+  .grab-btn { font-size: 18px; min-width: 122px; }
+}
+</style>
+</head>
+<body>
+<div id="app" data-theme="dino">
+  <div class="bg-deco" aria-hidden="true">
+    <div class="bg-cloud c1"></div>
+    <div class="bg-cloud c2"></div>
+    <div class="bg-cloud c3"></div>
+  </div>
+
+  <header class="top-bar">
+    <div class="top-left">
+      <a id="hub-home-fab" class="pill-btn" href="../../index.html" aria-label="返回小游戏乐园">🏠 乐园</a>
+      <button id="switchMachineBtn" class="pill-btn" type="button" aria-label="切换娃娃机">🎡 换机器</button>
+    </div>
+
+    <div class="token-bar" aria-label="剩余抓取次数">
+      <span class="token-label" id="tokenLabel">还剩 5 次</span>
+      <div class="stars-row" id="starsRow"></div>
+    </div>
+
+    <div class="top-right">
+      <button id="muteBtn" class="pill-btn" type="button" aria-label="开关声音" aria-pressed="false">🔊</button>
+    </div>
+  </header>
+
+  <main class="machine-stage" id="machineStage">
+    <div id="toastBubble" role="status" aria-live="polite"></div>
+    <canvas id="gameCanvas" aria-label="魔法抓娃娃机画面"></canvas>
+  </main>
+
+  <footer class="control-deck" aria-label="娃娃机控制按键">
+    <div class="move-group">
+      <button id="leftBtn" class="arcade-btn move-btn" type="button" aria-label="向左移动爪子">◀ 左移</button>
+      <button id="rightBtn" class="arcade-btn move-btn" type="button" aria-label="向右移动爪子">右移 ▶</button>
+    </div>
+    <button id="grabBtn" class="arcade-btn grab-btn ready" type="button" aria-label="下爪抓娃娃">🎯 下爪抓!</button>
+  </footer>
+</div>
+
+<!-- Machine Selector Overlay -->
+<div id="selectorModal" class="modal-backdrop">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="selectorTitle">
+    <button id="closeSelectorBtn" class="modal-close" type="button" hidden>继续玩 ✕</button>
+    <h1 class="modal-title" id="selectorTitle">✨ 魔法抓娃娃机 ✨</h1>
+    <p class="modal-sub">选一台你最喜欢的娃娃机，每轮可以抓 5 次哦！</p>
+    <div class="machine-grid">
+      <button class="machine-card" type="button" data-m="dino">
+        <canvas class="machine-preview" data-preview="dino" width="240" height="106"></canvas>
+        <div class="machine-name">🦕 恐龙乐园机</div>
+        <div class="machine-desc">霸王龙、三角龙、剑龙等 6 只萌恐龙</div>
+      </button>
+      <button class="machine-card" type="button" data-m="ultraman">
+        <canvas class="machine-preview" data-preview="ultraman" width="240" height="106"></canvas>
+        <div class="machine-name">✨ 奥特曼星际机</div>
+        <div class="machine-desc">迪迦、赛罗、泰罗和呆萌小怪兽</div>
+      </button>
+      <button class="machine-card" type="button" data-m="plant">
+        <canvas class="machine-preview" data-preview="plant" width="240" height="106"></canvas>
+        <div class="machine-name">🌻 阳光植物机</div>
+        <div class="machine-desc">向日葵、豌豆宝宝、小草莓和樱桃</div>
+      </button>
+      <button class="machine-card" type="button" data-m="rainbow">
+        <span class="machine-badge">全明星</span>
+        <canvas class="machine-preview" data-preview="rainbow" width="240" height="106"></canvas>
+        <div class="machine-name">🌈 彩虹惊喜机</div>
+        <div class="machine-desc">恐龙 + 奥特曼 + 阳光植物大派对！</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Round Celebration Showcase Modal -->
+<div id="resultModal" class="modal-backdrop" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <h2 class="modal-title" id="resultTitle">🎉 我的娃娃展示架 🎉</h2>
+    <p class="modal-sub" id="resultSub">太棒啦！这一轮抓到了 5 个可爱小娃娃！</p>
+    <div class="shelf-box">
+      <div class="shelf-dolls" id="resultDolls"></div>
+      <div class="shelf-plank"></div>
+    </div>
+    <div class="rest-note">抓完一轮啦！抱抱你的小娃娃，休息一下眼睛吧 👀💧</div>
+    <div class="modal-actions">
+      <a class="action-btn btn-home" href="../../index.html">🏠 换一个玩</a>
+      <button id="replayBtn" class="action-btn btn-replay" type="button">🔄 再玩一次</button>
+      <button id="resultSwitchBtn" class="action-btn btn-switch" type="button">🎡 换一台机器</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* Safe roundRect polyfill for older iPad Safari */
+  if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      const radii = Array.isArray(r) ? r : [r, r, r, r];
+      const [tl, tr, br, bl] = radii.map(v => Math.max(0, Math.min(v || 0, Math.min(w, h) / 2)));
+      this.moveTo(x + tl, y);
+      this.lineTo(x + w - tr, y);
+      this.quadraticCurveTo(x + w, y, x + w, y + tr);
+      this.lineTo(x + w, y + h - br);
+      this.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+      this.lineTo(x + bl, y + h);
+      this.quadraticCurveTo(x, y + h, x, y + h - bl);
+      this.lineTo(x, y + tl);
+      this.quadraticCurveTo(x, y, x + tl, y);
+      this.closePath();
+      return this;
+    };
+  }
+
+  /* =========================================================
+     1. SOUND SYNTHESIZER (Web Audio API, self-contained)
+     ========================================================= */
+  const Sound = (() => {
+    let ctx = null;
+    let muted = false;
+    let lastMotorAt = 0;
+
+    function unlock() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    }
+
+    function setMuted(m) {
+      muted = !!m;
+    }
+    function isMuted() { return muted; }
+
+    function tone(freq, dur, type = 'sine', gainVal = 0.14, delay = 0, slideTo = null) {
+      if (muted) return;
+      unlock();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.02, dur * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    return {
+      unlock,
+      setMuted,
+      isMuted,
+      pop() {
+        tone(520, 0.09, 'sine', 0.14, 0, 740);
+      },
+      motorTick() {
+        const now = performance.now();
+        if (now - lastMotorAt < 115) return;
+        lastMotorAt = now;
+        tone(220, 0.045, 'triangle', 0.055, 0, 255);
+      },
+      descend() {
+        tone(640, 0.36, 'sine', 0.11, 0, 310);
+        tone(480, 0.24, 'triangle', 0.05, 0.06, 260);
+      },
+      grabHit() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => tone(n, 0.18, 'triangle', 0.14, i * 0.06));
+      },
+      liftChime() {
+        tone(440, 0.18, 'sine', 0.07, 0, 587);
+      },
+      dropFanfare() {
+        tone(392, 0.14, 'sine', 0.12, 0, 260);
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        notes.forEach((n, i) => tone(n, 0.24, 'triangle', 0.15, 0.12 + i * 0.075));
+      },
+      gentleMiss() {
+        tone(420, 0.14, 'sine', 0.1, 0, 350);
+        tone(340, 0.18, 'sine', 0.1, 0.13, 270);
+      },
+      victoryJingle() {
+        const seq = [
+          [523.25, 0.0, 0.18],
+          [659.25, 0.14, 0.18],
+          [783.99, 0.28, 0.18],
+          [1046.5, 0.44, 0.32],
+          [880.0, 0.64, 0.18],
+          [1046.5, 0.80, 0.42]
+        ];
+        seq.forEach(([f, d, dur]) => {
+          tone(f, dur, 'triangle', 0.14, d);
+          tone(f * 2, dur * 0.6, 'sine', 0.04, d);
+        });
+      }
+    };
+  })();
+
+  /* =========================================================
+     2. CUSTOM VECTOR PLUSH DOLL CATALOG (18 Hand-Crafted Dolls)
+     ========================================================= */
+  const DOLL_CATALOG = {
+    // --- DINOSAURS ---
+    trex: { id: 'trex', name: '小霸王龙', group: 'dino', accent: '#44c767' },
+    tricera: { id: 'tricera', name: '小三角龙', group: 'dino', accent: '#38bdf8' },
+    stego: { id: 'stego', name: '小剑龙', group: 'dino', accent: '#fb923c' },
+    ptero: { id: 'ptero', name: '小翼龙', group: 'dino', accent: '#a78bfa' },
+    brachio: { id: 'brachio', name: '长颈腕龙', group: 'dino', accent: '#facc15' },
+    ankylo: { id: 'ankylo', name: '小甲龙', group: 'dino', accent: '#2dd4bf' },
+    // --- ULTRAMAN ---
+    tiga: { id: 'tiga', name: '迪迦奥特曼', group: 'ultraman', accent: '#7c3aed' },
+    zero: { id: 'zero', name: '赛罗奥特曼', group: 'ultraman', accent: '#2563eb' },
+    taro: { id: 'taro', name: '泰罗奥特曼', group: 'ultraman', accent: '#ef4444' },
+    seven: { id: 'seven', name: '赛文奥特曼', group: 'ultraman', accent: '#dc2626' },
+    first: { id: 'first', name: '初代奥特曼', group: 'ultraman', accent: '#f43f5e' },
+    kaiju: { id: 'kaiju', name: '呆萌小怪兽', group: 'ultraman', accent: '#34d399' },
+    // --- PLANTS ---
+    sunflower: { id: 'sunflower', name: '向日葵', group: 'plant', accent: '#f59e0b' },
+    peashooter: { id: 'peashooter', name: '豌豆宝宝', group: 'plant', accent: '#84cc16' },
+    strawberry: { id: 'strawberry', name: '小草莓', group: 'plant', accent: '#f43f5e' },
+    cactus: { id: 'cactus', name: '小仙人掌', group: 'plant', accent: '#22c55e' },
+    mushroom: { id: 'mushroom', name: '彩虹蘑菇', group: 'plant', accent: '#ec4899' },
+    cherry: { id: 'cherry', name: '双子樱桃', group: 'plant', accent: '#e11d48' }
+  };
+
+  const MACHINES = {
+    dino: {
+      id: 'dino',
+      title: '🦕 恐龙乐园机',
+      short: '恐龙机',
+      cabinetMain: '#47c97e',
+      cabinetDark: '#2a8f55',
+      cabinetTrim: '#ffe066',
+      marqueeBg: '#279e5b',
+      glassTop: '#dbf9ff',
+      glassBot: '#e8ffd9',
+      floorColor: '#a8e68c',
+      floorRim: '#76c45c',
+      lights: ['#fff066', '#ff85a1', '#70e4ff', '#ffffff'],
+      dolls: ['trex', 'tricera', 'stego', 'ptero', 'brachio', 'ankylo'],
+      preview: ['trex', 'tricera', 'brachio']
+    },
+    ultraman: {
+      id: 'ultraman',
+      title: '✨ 奥特曼星际机',
+      short: '奥特曼机',
+      cabinetMain: '#3b82f6',
+      cabinetDark: '#1d4ed8',
+      cabinetTrim: '#ffd94a',
+      marqueeBg: '#1e3a8a',
+      glassTop: '#1d2d63',
+      glassBot: '#4667b5',
+      floorColor: '#6f8fe0',
+      floorRim: '#4a68bf',
+      lights: ['#ffe052', '#ff596c', '#6be7ff', '#ffffff'],
+      dolls: ['tiga', 'zero', 'taro', 'seven', 'first', 'kaiju'],
+      preview: ['tiga', 'zero', 'kaiju']
+    },
+    plant: {
+      id: 'plant',
+      title: '🌻 阳光植物机',
+      short: '植物机',
+      cabinetMain: '#ff9a52',
+      cabinetDark: '#d96926',
+      cabinetTrim: '#fff07c',
+      marqueeBg: '#f27830',
+      glassTop: '#fff8d4',
+      glassBot: '#e3f9cc',
+      floorColor: '#b7eb8f',
+      floorRim: '#84cc5c',
+      lights: ['#fff37a', '#ff7096', '#95f985', '#ffffff'],
+      dolls: ['sunflower', 'peashooter', 'strawberry', 'cactus', 'mushroom', 'cherry'],
+      preview: ['sunflower', 'strawberry', 'cherry']
+    },
+    rainbow: {
+      id: 'rainbow',
+      title: '🌈 彩虹惊喜机',
+      short: '彩虹机',
+      cabinetMain: '#ff7eb9',
+      cabinetDark: '#d64b8c',
+      cabinetTrim: '#ffe66d',
+      marqueeBg: '#ec4899',
+      glassTop: '#e3f4ff',
+      glassBot: '#ffeaf5',
+      floorColor: '#ffd4ec',
+      floorRim: '#f7a4d2',
+      lights: ['#ff7096', '#ffe45e', '#72efdd', '#a5b4fc'],
+      dolls: ['trex', 'tiga', 'sunflower', 'tricera', 'zero', 'strawberry', 'kaiju'],
+      preview: ['trex', 'tiga', 'sunflower']
+    }
+  };
+
+  /* Helper drawing primitives for adorable plushies */
+  function drawCuteFace(ctx, x, y, eyeSpread = 12, eyeR = 3.8, smileW = 7, blush = '#ff8fab', smileYOffset = 4) {
+    // Blush cheeks
+    ctx.fillStyle = blush;
+    ctx.globalAlpha = 0.58;
+    ctx.beginPath();
+    ctx.ellipse(x - eyeSpread - 4, y + 4.5, 5.5, 3.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + eyeSpread + 4, y + 4.5, 5.5, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Glossy eyes
+    ctx.fillStyle = '#2d1c16';
+    ctx.beginPath();
+    ctx.arc(x - eyeSpread, y, eyeR, 0, Math.PI * 2);
+    ctx.arc(x + eyeSpread, y, eyeR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Twin sparkles in eyes
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x - eyeSpread - eyeR * 0.32, y - eyeR * 0.34, eyeR * 0.42, 0, Math.PI * 2);
+    ctx.arc(x + eyeSpread - eyeR * 0.32, y - eyeR * 0.34, eyeR * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sweet smile
+    ctx.strokeStyle = '#4a291a';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(x, y + smileYOffset - 2, smileW, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.stroke();
+  }
+
+  function strokePlush(ctx, color = '#4d2e1e', width = 2.6) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  function addPlushHighlight(ctx, x, y, rx, ry, rot = -0.4) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* Draw any of the 18 plush dolls centered at (0,0) with nominal radius ~44px */
+  function drawPlushArt(ctx, id, scale = 1, wiggle = 0) {
+    ctx.save();
+    ctx.scale(scale, scale);
+    if (wiggle) ctx.rotate(wiggle);
+
+    // Subtle soft drop shadow beneath plushie
+    ctx.fillStyle = 'rgba(60, 35, 25, 0.14)';
+    ctx.beginPath();
+    ctx.ellipse(0, 38, 28, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    switch (id) {
+      case 'trex': {
+        // Tail
+        ctx.fillStyle = '#57cc69';
+        ctx.beginPath();
+        ctx.moveTo(16, 16);
+        ctx.quadraticCurveTo(42, 16, 38, 0);
+        ctx.quadraticCurveTo(30, 8, 16, 4);
+        ctx.closePath();
+        ctx.fill(); strokePlush(ctx);
+        // Back orange spines
+        ctx.fillStyle = '#ff9f43';
+        [[-16, -34], [-4, -38], [10, -34], [24, -10]].forEach(([sx, sy]) => {
+          ctx.beginPath();
+          ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+          ctx.fill(); strokePlush(ctx, '#4d2e1e', 2);
+        });
+        // Chubby body + feet
+        ctx.fillStyle = '#57cc69';
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 26, 25, 0, 0, Math.PI * 2);
+        ctx.fill(); strokePlush(ctx);
+        // Cream belly
+        ctx.fillStyle = '#fff5be';
+        ctx.beginPath();
+        ctx.ellipse(-2, 16, 16, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Belly stripes
+        ctx.strokeStyle = '#f0d67a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-12, 11); ctx.lineTo(8, 11); ctx.moveTo(-13, 19); ctx.lineTo(9, 19); ctx.stroke();
+        // Cute feet
+        ctx.fillStyle = '#48b85b';
+        ctx.beginPath(); ctx.ellipse(-13, 33, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(13, 33, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Big cute T-Rex head
+        ctx.fillStyle = '#62d974';
+        ctx.beginPath();
+        ctx.ellipse(-2, -14, 27, 22, 0, 0, Math.PI * 2);
+        ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -11, -24, 9, 5, -0.35);
+        // Tiny baby teeth
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.moveTo(-8, -3); ctx.lineTo(-5, 2); ctx.lineTo(-2, -3); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(4, -3); ctx.lineTo(7, 2); ctx.lineTo(10, -3); ctx.fill();
+        // Tiny waving arms
+        ctx.fillStyle = '#62d974';
+        ctx.beginPath(); ctx.ellipse(-22, 10, 8, 5, -0.5, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(22, 10, 8, 5, 0.5, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        drawCuteFace(ctx, -2, -14, 11, 3.8, 7.5);
+        break;
+      }
+
+      case 'tricera': {
+        // Scalloped frill collar
+        ctx.fillStyle = '#29b6f6';
+        ctx.beginPath();
+        for (let i = 0; i < 9; i++) {
+          const a = Math.PI + (i / 8) * Math.PI;
+          const r = 34 + (i % 2 === 0 ? 4 : -1);
+          const px = Math.cos(a) * r;
+          const py = -8 + Math.sin(a) * r * 0.92;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill(); strokePlush(ctx);
+        // Yellow frill spots
+        ctx.fillStyle = '#ffe066';
+        [-24, -12, 0, 12, 24].forEach((fx, idx) => {
+          ctx.beginPath();
+          ctx.arc(fx, -24 - (idx === 2 ? 7 : idx === 1 || idx === 3 ? 4 : -4), 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        // Body
+        ctx.fillStyle = '#4fc3f7';
+        ctx.beginPath(); ctx.ellipse(0, 15, 25, 21, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.fillStyle = '#e0f7ff';
+        ctx.beginPath(); ctx.ellipse(0, 18, 14, 13, 0, 0, Math.PI * 2); ctx.fill();
+        // Feet
+        ctx.fillStyle = '#29b6f6';
+        ctx.beginPath(); ctx.ellipse(-14, 33, 8.5, 6, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(14, 33, 8.5, 6, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Head
+        ctx.fillStyle = '#67d2ff';
+        ctx.beginPath(); ctx.ellipse(0, -8, 25, 20, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -9, -18, 8, 4.5);
+        // Three cute ivory horns
+        ctx.fillStyle = '#fff9db';
+        ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(-20, -35); ctx.lineTo(-6, -25); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+        ctx.beginPath(); ctx.moveTo(14, -22); ctx.lineTo(20, -35); ctx.lineTo(6, -25); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+        ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(0, -24); ctx.lineTo(4, -14); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+        drawCuteFace(ctx, 0, -6, 11, 3.8, 6.5);
+        break;
+      }
+
+      case 'stego': {
+        // Yellow diamond back plates
+        ctx.fillStyle = '#ffe066';
+        [[-16, -26, -0.4], [0, -32, 0], [16, -26, 0.4], [26, -12, 0.8]].forEach(([px, py, rot]) => {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.moveTo(0, -11); ctx.lineTo(8, 0); ctx.lineTo(0, 10); ctx.lineTo(-8, 0); ctx.closePath();
+          ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+          ctx.restore();
+        });
+        // Tail
+        ctx.fillStyle = '#ff9852';
+        ctx.beginPath(); ctx.ellipse(26, 18, 13, 7, 0.25, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Body
+        ctx.fillStyle = '#ffa35c';
+        ctx.beginPath(); ctx.ellipse(2, 10, 28, 23, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.fillStyle = '#fff3cf';
+        ctx.beginPath(); ctx.ellipse(0, 18, 17, 12, 0, 0, Math.PI * 2); ctx.fill();
+        // Feet
+        ctx.fillStyle = '#f28538';
+        ctx.beginPath(); ctx.ellipse(-14, 32, 8.5, 6, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(14, 32, 8.5, 6, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Cute round head slightly left-center
+        ctx.fillStyle = '#ffb070';
+        ctx.beginPath(); ctx.ellipse(-8, -8, 22, 18, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -16, -16, 7, 4);
+        drawCuteFace(ctx, -8, -8, 9.5, 3.6, 6);
+        break;
+      }
+
+      case 'ptero': {
+        // Outstretched soft wings
+        ctx.fillStyle = '#c4a7ff';
+        ctx.beginPath();
+        ctx.moveTo(-12, 0); ctx.quadraticCurveTo(-44, -22, -40, 10); ctx.quadraticCurveTo(-26, 20, -10, 14); ctx.closePath();
+        ctx.fill(); strokePlush(ctx);
+        ctx.beginPath();
+        ctx.moveTo(12, 0); ctx.quadraticCurveTo(44, -22, 40, 10); ctx.quadraticCurveTo(26, 20, 10, 14); ctx.closePath();
+        ctx.fill(); strokePlush(ctx);
+        // Mint inner wing membrane
+        ctx.fillStyle = '#a7f3d0';
+        ctx.beginPath(); ctx.ellipse(-26, 4, 9, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(26, 4, 9, 5, 0.3, 0, Math.PI * 2); ctx.fill();
+        // Head crest
+        ctx.fillStyle = '#9b78f5';
+        ctx.beginPath(); ctx.moveTo(-6, -24); ctx.lineTo(0, -41); ctx.lineTo(8, -24); ctx.closePath(); ctx.fill(); strokePlush(ctx);
+        // Plump body
+        ctx.fillStyle = '#b695ff';
+        ctx.beginPath(); ctx.ellipse(0, 12, 19, 20, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.fillStyle = '#f5eeff';
+        ctx.beginPath(); ctx.ellipse(0, 15, 11, 13, 0, 0, Math.PI * 2); ctx.fill();
+        // Feet
+        ctx.fillStyle = '#ffcb47';
+        ctx.beginPath(); ctx.ellipse(-9, 32, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2);
+        ctx.beginPath(); ctx.ellipse(9, 32, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2);
+        // Head
+        ctx.fillStyle = '#c4a7ff';
+        ctx.beginPath(); ctx.ellipse(0, -10, 21, 18, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -7, -18, 7, 4);
+        // Cute golden beak
+        ctx.fillStyle = '#ffcb47';
+        ctx.beginPath(); ctx.moveTo(-6, -5); ctx.lineTo(0, 4); ctx.lineTo(6, -5); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2);
+        drawCuteFace(ctx, 0, -12, 10, 3.6, 5, '#ff94b8', 8);
+        break;
+      }
+
+      case 'brachio': {
+        // Tail + round body
+        ctx.fillStyle = '#ffd94a';
+        ctx.beginPath(); ctx.ellipse(22, 22, 14, 7, 0.35, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(2, 16, 25, 19, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Cute peach spots on body
+        ctx.fillStyle = '#ff9f68';
+        ctx.beginPath(); ctx.arc(14, 14, 5, 0, Math.PI * 2); ctx.arc(4, 22, 4, 0, Math.PI * 2); ctx.fill();
+        // Feet
+        ctx.fillStyle = '#f5c22c';
+        ctx.beginPath(); ctx.ellipse(-13, 33, 8, 5.5, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(13, 33, 8, 5.5, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Long cozy neck
+        ctx.fillStyle = '#ffe066';
+        ctx.beginPath();
+        ctx.roundRect(-16, -24, 18, 36, 9);
+        ctx.fill(); strokePlush(ctx);
+        // Cute round head at top
+        ctx.fillStyle = '#ffe67d';
+        ctx.beginPath(); ctx.ellipse(-5, -24, 20, 16, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -12, -31, 6.5, 3.5);
+        // Tiny leaf bow on head
+        ctx.fillStyle = '#57cc69';
+        ctx.beginPath(); ctx.ellipse(10, -36, 6, 3.5, -0.5, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx, '#4d2e1e', 1.8);
+        drawCuteFace(ctx, -5, -24, 8.5, 3.4, 5.5);
+        break;
+      }
+
+      case 'ankylo': {
+        // Tail club!
+        ctx.fillStyle = '#2dd4bf';
+        ctx.beginPath(); ctx.moveTo(20, 16); ctx.lineTo(36, 12); ctx.lineWidth = 6; ctx.strokeStyle = '#2dd4bf'; ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(36, 11, 7.5, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+        // Armored shell dome
+        ctx.fillStyle = '#f5b041';
+        ctx.beginPath(); ctx.ellipse(2, 4, 29, 24, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); strokePlush(ctx);
+        // Shell bumps
+        ctx.fillStyle = '#ffe082';
+        [-14, 0, 14].forEach((bx, i) => {
+          ctx.beginPath(); ctx.arc(bx, -10 - (i === 1 ? 5 : 0), 5.5, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2);
+        });
+        // Body base
+        ctx.fillStyle = '#4de0cc';
+        ctx.beginPath(); ctx.ellipse(0, 15, 27, 17, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Feet
+        ctx.fillStyle = '#28bfa9';
+        ctx.beginPath(); ctx.ellipse(-14, 32, 8.5, 5.5, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(14, 32, 8.5, 5.5, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Cute plush face front
+        ctx.fillStyle = '#68ebd8';
+        ctx.beginPath(); ctx.ellipse(-6, 4, 21, 16, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -13, -4, 6.5, 3.5);
+        drawCuteFace(ctx, -6, 3, 9.5, 3.6, 6);
+        break;
+      }
+
+      /* --- ULTRAMAN CHIBI PLUSHIES --- */
+      case 'tiga':
+      case 'zero':
+      case 'taro':
+      case 'seven':
+      case 'first': {
+        const cfg = {
+          tiga:  { body: '#e8eef7', p1: '#7c3aed', p2: '#ef4444', gold: '#ffd447', timer: '#38bdf8', style: 'tiga' },
+          zero:  { body: '#eef4ff', p1: '#2563eb', p2: '#ef4444', gold: '#ffe066', timer: '#22d3ee', style: 'zero' },
+          taro:  { body: '#f2f5fa', p1: '#ef4444', p2: '#dc2626', gold: '#ffd447', timer: '#38bdf8', style: 'taro' },
+          seven: { body: '#eef2f7', p1: '#dc2626', p2: '#b91c1c', gold: '#ffe066', timer: '#34d399', style: 'seven' },
+          first: { body: '#f3f6fb', p1: '#f43f5e', p2: '#e11d48', gold: '#ffe066', timer: '#38bdf8', style: 'first' }
+        }[id];
+
+        // Cute plush stubby legs
+        ctx.fillStyle = cfg.p1;
+        ctx.beginPath(); ctx.ellipse(-10, 32, 8.5, 7, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(10, 32, 8.5, 7, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+
+        // Chubby superhero torso
+        ctx.fillStyle = cfg.body;
+        ctx.beginPath(); ctx.ellipse(0, 14, 21, 19, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+
+        // Iconic chest markings
+        ctx.fillStyle = cfg.p2;
+        ctx.beginPath();
+        ctx.moveTo(-18, 5); ctx.lineTo(0, 18); ctx.lineTo(18, 5); ctx.lineTo(14, -2); ctx.lineTo(-14, -2); ctx.closePath();
+        ctx.fill();
+        if (cfg.style === 'tiga') {
+          // Gold V chest armor
+          ctx.strokeStyle = cfg.gold; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(-15, 2); ctx.lineTo(0, 16); ctx.lineTo(15, 2); ctx.stroke();
+          // Purple lower waist
+          ctx.fillStyle = cfg.p1;
+          ctx.beginPath(); ctx.ellipse(0, 25, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (cfg.style === 'zero') {
+          ctx.fillStyle = cfg.p1;
+          ctx.beginPath(); ctx.ellipse(0, 24, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (cfg.style === 'taro' || cfg.style === 'seven') {
+          // Silver/gold shoulder pads
+          ctx.fillStyle = cfg.style === 'taro' ? '#ffd447' : '#d6dee8';
+          ctx.beginPath(); ctx.ellipse(-13, 4, 7, 4, -0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(13, 4, 7, 4, 0.4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Glowing Color Timer on chest
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 11, 5.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = cfg.timer;
+        ctx.beginPath(); ctx.arc(0, 11, 4.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-1.3, 9.6, 1.3, 0, Math.PI * 2); ctx.fill();
+
+        // Chubby little arms (hero pose!)
+        ctx.fillStyle = cfg.p1;
+        ctx.beginPath(); ctx.ellipse(-22, 12, 8.5, 5.5, -0.45, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(22, 12, 8.5, 5.5, 0.45, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+
+        // Special Head Crests / Horns
+        if (cfg.style === 'zero') {
+          // Twin Zero Sluggers!
+          ctx.fillStyle = '#dbeafe';
+          ctx.beginPath(); ctx.moveTo(-11, -28); ctx.quadraticCurveTo(-24, -44, -18, -22); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#334155', 2.2);
+          ctx.beginPath(); ctx.moveTo(11, -28); ctx.quadraticCurveTo(24, -44, 18, -22); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#334155', 2.2);
+        } else if (cfg.style === 'taro') {
+          // Iconic Taro curved horns
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.moveTo(-12, -26); ctx.quadraticCurveTo(-26, -38, -20, -18); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+          ctx.beginPath(); ctx.moveTo(12, -26); ctx.quadraticCurveTo(26, -38, 20, -18); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+        }
+
+        // Cute chibi silver/red head
+        ctx.fillStyle = (cfg.style === 'taro' || cfg.style === 'seven') ? '#ef4444' : '#e8effa';
+        ctx.beginPath(); ctx.ellipse(0, -13, 24, 21, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx, '#334155', 2.6);
+
+        // Face mask silver area for Taro & Seven
+        if (cfg.style === 'taro' || cfg.style === 'seven') {
+          ctx.fillStyle = '#f1f5f9';
+          ctx.beginPath(); ctx.ellipse(0, -11, 18, 14, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (cfg.style === 'zero') {
+          // Blue top helmet cap
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath(); ctx.ellipse(0, -23, 20, 10, 0, Math.PI, 0); ctx.fill();
+        }
+
+        // Center crest fin
+        ctx.fillStyle = '#d4e1f4';
+        ctx.beginPath(); ctx.roundRect(-4.5, -39, 9, 17, 4.5); ctx.fill(); strokePlush(ctx, '#334155', 2.2);
+
+        // Forehead jewel
+        ctx.fillStyle = cfg.style === 'seven' ? '#34d399' : '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(0, -27); ctx.lineTo(4, -22); ctx.lineTo(0, -17); ctx.lineTo(-4, -22); ctx.closePath(); ctx.fill();
+
+        // Iconic luminous oval chibi eyes!
+        ctx.fillStyle = '#fff59d';
+        ctx.strokeStyle = '#7c5310'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(-10, -11, 6.8, 5.2, -0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(10, -11, 6.8, 5.2, 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-11.5, -12.5, 2.1, 0, Math.PI * 2); ctx.arc(8.5, -12.5, 2.1, 0, Math.PI * 2); ctx.fill();
+
+        // Cute plush blush & friendly little smile
+        ctx.fillStyle = '#ff94b8'; ctx.globalAlpha = 0.52;
+        ctx.beginPath(); ctx.ellipse(-15, -4, 4.2, 2.4, 0, 0, Math.PI * 2); ctx.ellipse(15, -4, 4.2, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, -5, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        break;
+      }
+
+      case 'kaiju': {
+        // Adorable plush mini kaiju!
+        // Tail
+        ctx.fillStyle = '#9b72f2';
+        ctx.beginPath(); ctx.ellipse(24, 22, 13, 7, 0.3, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Body
+        ctx.fillStyle = '#a78bfa';
+        ctx.beginPath(); ctx.ellipse(0, 12, 27, 24, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Mint cozy belly with tiny yellow star
+        ctx.fillStyle = '#a7f3d0';
+        ctx.beginPath(); ctx.ellipse(0, 16, 17, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd447';
+        ctx.beginPath(); ctx.arc(0, 16, 5, 0, Math.PI * 2); ctx.fill();
+        // Feet & arms
+        ctx.fillStyle = '#8b5cf6';
+        ctx.beginPath(); ctx.ellipse(-14, 33, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(14, 33, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(-24, 10, 8, 5.5, -0.4, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(24, 10, 8, 5.5, 0.4, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Cute curved horns
+        ctx.fillStyle = '#ffe066';
+        ctx.beginPath(); ctx.moveTo(-14, -24); ctx.quadraticCurveTo(-24, -40, -6, -30); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+        ctx.beginPath(); ctx.moveTo(14, -24); ctx.quadraticCurveTo(24, -40, 6, -30); ctx.closePath(); ctx.fill(); strokePlush(ctx, '#4d2e1e', 2.2);
+        // Head
+        ctx.fillStyle = '#b69cff';
+        ctx.beginPath(); ctx.ellipse(0, -12, 24, 19, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -9, -20, 7.5, 4);
+        drawCuteFace(ctx, 0, -11, 10.5, 4.1, 7);
+        break;
+      }
+
+      /* --- SUNNY PLANTS --- */
+      case 'sunflower': {
+        // Cozy leafy base
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath(); ctx.ellipse(-16, 26, 13, 7, -0.35, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(16, 26, 13, 7, 0.35, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Chubby stem body
+        ctx.fillStyle = '#5ee079';
+        ctx.beginPath(); ctx.roundRect(-10, 8, 20, 26, 9); ctx.fill(); strokePlush(ctx);
+        // Golden petals ring
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          ctx.save();
+          ctx.translate(Math.cos(a) * 24, -8 + Math.sin(a) * 24);
+          ctx.rotate(a);
+          ctx.fillStyle = i % 2 === 0 ? '#ffd43b' : '#ffbe2e';
+          ctx.beginPath(); ctx.ellipse(0, 0, 10, 6.5, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx, '#7c4514', 2);
+          ctx.restore();
+        }
+        // Warm smiling flower center
+        ctx.fillStyle = '#9c5a2c';
+        ctx.beginPath(); ctx.arc(0, -8, 20, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.fillStyle = '#b96f39';
+        ctx.beginPath(); ctx.arc(-4, -12, 13, 0, Math.PI * 2); ctx.fill();
+        drawCuteFace(ctx, 0, -9, 8.5, 3.6, 6.5, '#ff94b2');
+        break;
+      }
+
+      case 'peashooter': {
+        // Leafy cushion base
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.ellipse(-15, 28, 14, 7, -0.25, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(15, 28, 14, 7, 0.25, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath(); ctx.roundRect(-8, 8, 16, 24, 7); ctx.fill(); strokePlush(ctx);
+        // Sprout leaf on top
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath(); ctx.ellipse(-8, -32, 10, 5.5, -0.55, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.ellipse(7, -33, 8, 4.5, 0.45, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        // Plump lime head
+        ctx.fillStyle = '#9be84c';
+        ctx.beginPath(); ctx.arc(-2, -8, 23, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -11, -18, 8, 5);
+        // Cute O-shaped trumpet snout on right
+        ctx.fillStyle = '#84d936';
+        ctx.beginPath(); ctx.ellipse(22, -6, 9, 10.5, 0, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.fillStyle = '#3f6e1a';
+        ctx.beginPath(); ctx.ellipse(24, -6, 4.2, 6, 0, 0, Math.PI * 2); ctx.fill();
+        drawCuteFace(ctx, -5, -10, 8, 3.8, 5.5);
+        break;
+      }
+
+      case 'strawberry': {
+        // Plump berry body
+        ctx.fillStyle = '#ff5978';
+        ctx.beginPath();
+        ctx.moveTo(0, 34);
+        ctx.bezierCurveTo(-32, 26, -34, -18, 0, -24);
+        ctx.bezierCurveTo(34, -18, 32, 26, 0, 34);
+        ctx.closePath();
+        ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -12, -8, 7, 11, 0.25);
+        // Golden seeds
+        ctx.fillStyle = '#ffe588';
+        [[-14, 14], [14, 14], [0, 22], [-18, -2], [18, -2]].forEach(([sx, sy]) => {
+          ctx.beginPath(); ctx.ellipse(sx, sy, 2.2, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        });
+        // Fluffy green leaf beret
+        ctx.fillStyle = '#4ade80';
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.ellipse(i * 9, -22 + Math.abs(i) * 2.5, 9, 5.5, i * 0.25, 0, Math.PI * 2);
+          ctx.fill(); strokePlush(ctx, '#286636', 2);
+        }
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.roundRect(-3.5, -35, 7, 13, 3.5); ctx.fill(); strokePlush(ctx, '#286636', 2);
+        drawCuteFace(ctx, 0, 4, 10, 3.8, 6.5, '#ffb3c6');
+        break;
+      }
+
+      case 'cactus': {
+        // Cozy terracotta pot bottom!
+        ctx.fillStyle = '#f29f67';
+        ctx.beginPath();
+        ctx.moveTo(-18, 16); ctx.lineTo(18, 16); ctx.lineTo(14, 34); ctx.lineTo(-14, 34); ctx.closePath();
+        ctx.fill(); strokePlush(ctx);
+        ctx.fillStyle = '#ffbc85';
+        ctx.beginPath(); ctx.roundRect(-21, 11, 42, 8, 4); ctx.fill(); strokePlush(ctx);
+        // Hugging cactus arms
+        ctx.fillStyle = '#5bd678';
+        ctx.beginPath(); ctx.roundRect(-31, -12, 13, 20, 6.5); ctx.fill(); strokePlush(ctx);
+        ctx.beginPath(); ctx.roundRect(18, -12, 13, 20, 6.5); ctx.fill(); strokePlush(ctx);
+        // Main plump cactus body
+        ctx.fillStyle = '#6ee38a';
+        ctx.beginPath(); ctx.roundRect(-19, -28, 38, 42, 19); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -9, -17, 5, 10, 0);
+        // Pink flower crown
+        ctx.fillStyle = '#ff7eb6';
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          ctx.beginPath(); ctx.arc(Math.cos(a) * 6, -32 + Math.sin(a) * 6, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#ffe066';
+        ctx.beginPath(); ctx.arc(0, -32, 4, 0, Math.PI * 2); ctx.fill();
+        drawCuteFace(ctx, 0, -6, 9, 3.6, 6);
+        break;
+      }
+
+      case 'mushroom': {
+        // Plump cream stem
+        ctx.fillStyle = '#fff5e4';
+        ctx.beginPath(); ctx.roundRect(-18, -2, 36, 35, 14); ctx.fill(); strokePlush(ctx);
+        // Rainbow striped mushroom cap!
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, -6, 33, 24, 0, Math.PI, 0);
+        ctx.quadraticCurveTo(33, 4, 0, 4);
+        ctx.quadraticCurveTo(-33, 4, -33, -6);
+        ctx.closePath();
+        ctx.clip();
+        const bands = ['#ff7eb6', '#ffbe55', '#ffe96b', '#7be495', '#72d5ff'];
+        bands.forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(-36, -32 + i * 7.5, 72, 8);
+        });
+        // White polka dots
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        [[-16, -14, 5.5], [0, -20, 6], [17, -13, 5], [-6, -5, 4], [10, -4, 4]].forEach(([dx, dy, r]) => {
+          ctx.beginPath(); ctx.arc(dx, dy, r, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+        // Cap outline
+        ctx.beginPath();
+        ctx.ellipse(0, -6, 33, 24, 0, Math.PI, 0);
+        ctx.quadraticCurveTo(33, 4, 0, 4);
+        ctx.quadraticCurveTo(-33, 4, -33, -6);
+        ctx.closePath();
+        strokePlush(ctx);
+        drawCuteFace(ctx, 0, 14, 9.5, 3.6, 6);
+        break;
+      }
+
+      case 'cherry': {
+        // Curved green twin stem
+        ctx.strokeStyle = '#3eb85b';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-14, 4); ctx.quadraticCurveTo(-12, -26, 2, -32); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(15, 6); ctx.quadraticCurveTo(16, -22, 2, -32); ctx.stroke();
+        // Cheerful leaf
+        ctx.fillStyle = '#5ee079';
+        ctx.beginPath(); ctx.ellipse(15, -28, 12, 6, -0.3, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx, '#286636', 2);
+        // Twin glossy red cherries!
+        ctx.fillStyle = '#ff4d6d';
+        ctx.beginPath(); ctx.arc(-15, 14, 18, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        ctx.fillStyle = '#ff5e7e';
+        ctx.beginPath(); ctx.arc(15, 16, 18, 0, Math.PI * 2); ctx.fill(); strokePlush(ctx);
+        addPlushHighlight(ctx, -21, 6, 4.5, 6.5, 0.3);
+        addPlushHighlight(ctx, 9, 8, 4.5, 6.5, 0.3);
+        drawCuteFace(ctx, -15, 13, 6.2, 2.9, 4.5, '#ffb3c6', 3.5);
+        drawCuteFace(ctx, 15, 15, 6.2, 2.9, 4.5, '#ffb3c6', 3.5);
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================
+     3. GAME STATE & CABINET GEOMETRY (Logical 760 x 670)
+     ========================================================= */
+  const W = 760;
+  const H = 670;
+  const MAX_GRABS = 5;
+
+  // Cabinet coordinates inside 760x670
+  const CAB = {
+    x: 24, y: 14, w: 712, h: 642,
+    glassX: 54, glassY: 108, glassW: 652, glassH: 404,
+    railY: 132,
+    chuteX: 54, chuteW: 122, chuteCenter: 115, chuteFlapY: 432,
+    minSteerX: 204, maxSteerX: 664,
+    floorY: 472,
+    shelfX: 70, shelfY: 534, shelfW: 620, shelfH: 98
+  };
+
+  const state = {
+    machineId: 'dino',
+    started: false,
+    grabsLeft: MAX_GRABS,
+    caught: [], // array of doll ids
+    dolls: [],  // active dolls inside machine
+    phase: 'IDLE', // IDLE | DESCENDING | GRABBING | LIFTING | CARRYING | DROPPING | MISS_RETURN | ROUND_OVER
+    claw: {
+      x: 420,
+      y: 168,
+      homeY: 168,
+      vx: 0,
+      open: 0.22, // 0 closed, 1 wide open
+      sway: 0,
+      swayVel: 0,
+      targetY: 430,
+      targetX: 420,
+      grabbedDoll: null,
+      timer: 0
+    },
+    fallingDoll: null, // doll tumbling into chute
+    flapAngle: 0,
+    flapVel: 0,
+    particles: [],
+    floatingTexts: [],
+    input: { left: false, right: false, dragX: null },
+    time: 0,
+    hintDollId: null
+  };
+
+  /* DOM refs */
+  const appEl = document.getElementById('app');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageEl = document.getElementById('machineStage');
+  const starsRow = document.getElementById('starsRow');
+  const tokenLabel = document.getElementById('tokenLabel');
+  const toastBubble = document.getElementById('toastBubble');
+  const leftBtn = document.getElementById('leftBtn');
+  const rightBtn = document.getElementById('rightBtn');
+  const grabBtn = document.getElementById('grabBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const switchMachineBtn = document.getElementById('switchMachineBtn');
+  const selectorModal = document.getElementById('selectorModal');
+  const closeSelectorBtn = document.getElementById('closeSelectorBtn');
+  const resultModal = document.getElementById('resultModal');
+  const resultTitle = document.getElementById('resultTitle');
+  const resultSub = document.getElementById('resultSub');
+  const resultDolls = document.getElementById('resultDolls');
+  const replayBtn = document.getElementById('replayBtn');
+  const resultSwitchBtn = document.getElementById('resultSwitchBtn');
+
+  let toastTimer = null;
+  function showToast(msg, duration = 2600) {
+    toastBubble.textContent = msg;
+    toastBubble.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastBubble.classList.remove('show');
+    }, duration);
+  }
+
+  /* Render star token bar */
+  function renderTokens(popIndex = -1) {
+    starsRow.innerHTML = '';
+    for (let i = 0; i < MAX_GRABS; i++) {
+      const used = i >= state.grabsLeft;
+      const span = document.createElement('span');
+      span.className = 'star-token' + (used ? ' used' : '') + (i === popIndex ? ' pop' : '');
+      span.innerHTML = `<svg viewBox="0 0 36 36"><path d="M18 3l4.6 9.3 10.3 1.5-7.4 7.2 1.8 10.2L18 26.4 8.7 31.2l1.8-10.2-7.4-7.2 10.3-1.5z" fill="${used ? '#d6c6b8' : '#ffd43b'}" stroke="#7d4a26" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+      starsRow.appendChild(span);
+    }
+    tokenLabel.textContent = state.grabsLeft > 0 ? `还剩 ${state.grabsLeft} 次` : '抓完啦!';
+  }
+
+  function updateControlsUI() {
+    const canAct = state.phase === 'IDLE' && state.grabsLeft > 0 && selectorModal.hidden && resultModal.hidden;
+    leftBtn.disabled = !canAct;
+    rightBtn.disabled = !canAct;
+    grabBtn.disabled = !canAct;
+    grabBtn.classList.toggle('ready', canAct);
+  }
+
+  /* Build plushie pile for selected machine */
+  function spawnDollsForMachine(machineId) {
+    const m = MACHINES[machineId];
+    let list = [...m.dolls];
+    if (machineId === 'rainbow') {
+      // Fresh lively mix every round (guaranteed all 3 worlds represented!)
+      const dinos = ['trex', 'tricera', 'stego', 'ptero', 'brachio', 'ankylo'].sort(() => Math.random() - 0.5).slice(0, 2);
+      const ultras = ['tiga', 'zero', 'taro', 'seven', 'first', 'kaiju'].sort(() => Math.random() - 0.5).slice(0, 3);
+      const plants = ['sunflower', 'peashooter', 'strawberry', 'cactus', 'mushroom', 'cherry'].sort(() => Math.random() - 0.5).slice(0, 2);
+      list = [dinos[0], ultras[0], plants[0], dinos[1], ultras[1], plants[1], ultras[2]];
+    }
+
+    // Arrange cleanly in 2 staggered cozy plush rows inside x: 224..658 so EVERY doll is distinct & easy to grab
+    const slots6 = [
+      { x: 248, y: 408, row: 0 },
+      { x: 420, y: 404, row: 0 },
+      { x: 594, y: 408, row: 0 },
+      { x: 296, y: 452, row: 1 },
+      { x: 472, y: 454, row: 1 },
+      { x: 642, y: 450, row: 1 }
+    ];
+    const slots7 = [
+      { x: 242, y: 406, row: 0 },
+      { x: 386, y: 402, row: 0 },
+      { x: 530, y: 405, row: 0 },
+      { x: 648, y: 408, row: 0 },
+      { x: 294, y: 454, row: 1 },
+      { x: 454, y: 455, row: 1 },
+      { x: 602, y: 453, row: 1 }
+    ];
+    const slots = list.length >= 7 ? slots7 : slots6;
+
+    state.dolls = list.map((id, idx) => {
+      const s = slots[idx];
+      return {
+        uid: idx + '_' + id,
+        id,
+        name: DOLL_CATALOG[id].name,
+        x: s.x + (Math.random() * 10 - 5),
+        y: s.y + (Math.random() * 4 - 2),
+        baseX: s.x,
+        baseY: s.y,
+        row: s.row,
+        scale: s.row === 0 ? 0.94 : 1.0,
+        tilt: (Math.random() * 0.14 - 0.07),
+        bobOffset: Math.random() * Math.PI * 2,
+        jiggle: 0,
+        caught: false
+      };
+    });
+  }
+
+  function startRound(machineId) {
+    state.machineId = machineId;
+    state.started = true;
+    state.grabsLeft = MAX_GRABS;
+    state.caught = [];
+    state.phase = 'IDLE';
+    state.fallingDoll = null;
+    state.particles = [];
+    state.floatingTexts = [];
+    state.flapAngle = 0;
+    state.flapVel = 0;
+    state.claw.x = 420;
+    state.claw.y = state.claw.homeY;
+    state.claw.vx = 0;
+    state.claw.open = 0.25;
+    state.claw.sway = 0;
+    state.claw.swayVel = 0;
+    state.claw.grabbedDoll = null;
+    state.input.left = false;
+    state.input.right = false;
+    state.input.dragX = null;
+
+    appEl.dataset.theme = machineId;
+    switchMachineBtn.textContent = `🎡 ${MACHINES[machineId].short}`;
+    spawnDollsForMachine(machineId);
+    renderTokens();
+    selectorModal.hidden = true;
+    resultModal.hidden = true;
+    closeSelectorBtn.hidden = false;
+    updateControlsUI();
+    showToast(`欢迎来到【${MACHINES[machineId].title}】！左右对准按红键抓娃娃~`, 3000);
+  }
+
+  /* Sparkle / Confetti Spawner */
+  function spawnBurst(x, y, count = 22, colors = ['#ffd43b', '#ff6b9d', '#5ce1e6', '#8ce99a', '#ffffff']) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 85 + Math.random() * 210;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 90,
+        size: 5 + Math.random() * 6,
+        color: colors[i % colors.length],
+        life: 0.7 + Math.random() * 0.55,
+        maxLife: 1.25,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 9,
+        shape: i % 3 === 0 ? 'star' : (i % 3 === 1 ? 'heart' : 'dot')
+      });
+    }
+  }
+
+  function addFloatingText(text, x, y, color = '#ff4d6d') {
+    state.floatingTexts.push({ text, x, y, vy: -52, life: 1.65, maxLife: 1.65, color });
+  }
+
+  /* Find the most forgiving grabbable doll under clawX */
+  function findCandidateDoll(clawX, radius = 78) {
+    let best = null;
+    let bestScore = Infinity;
+    for (const d of state.dolls) {
+      if (d.caught) continue;
+      const dx = Math.abs(d.x - clawX);
+      if (dx <= radius) {
+        // Prefer closer X, slightly favor front/top clarity
+        const score = dx + (d.row === 0 ? 6 : 0);
+        if (score < bestScore) {
+          bestScore = score;
+          best = d;
+        }
+      }
+    }
+    return best;
+  }
+
+  /* Trigger Claw Drop */
+  function triggerGrab() {
+    if (state.phase !== 'IDLE' || state.grabsLeft <= 0) return;
+    if (!selectorModal.hidden || !resultModal.hidden) return;
+    Sound.unlock();
+    Sound.descend();
+
+    state.grabsLeft -= 1;
+    renderTokens(state.grabsLeft);
+
+    const candidate = findCandidateDoll(state.claw.x, 78);
+    state.claw.grabbedDoll = candidate;
+    state.claw.targetX = candidate ? candidate.x : state.claw.x;
+    state.claw.targetY = candidate ? (candidate.y - 12) : (CAB.floorY - 26);
+    state.claw.timer = 0;
+    state.phase = 'DESCENDING';
+    state.input.left = false;
+    state.input.right = false;
+    state.input.dragX = null;
+    updateControlsUI();
+  }
+
+  /* Finish a single grab and check if round is complete */
+  function finishGrabCycle() {
+    const remainingDolls = state.dolls.filter(d => !d.caught).length;
+    if (state.grabsLeft <= 0 || remainingDolls === 0) {
+      state.phase = 'ROUND_OVER';
+      updateControlsUI();
+      setTimeout(openRoundShowcase, 680);
+    } else {
+      state.phase = 'IDLE';
+      updateControlsUI();
+    }
+  }
+
+  function openRoundShowcase() {
+    Sound.victoryJingle();
+    const n = state.caught.length;
+    resultTitle.textContent = n > 0 ? '🎉 我的娃娃展示架 🎉' : '🌟 抓娃娃小能手 🌟';
+    resultSub.textContent = n > 0
+      ? `太厉害啦！这一轮你一共抓到了 ${n} 个可爱小娃娃！`
+      : '你已经学会控制小爪子啦！下次对准发光的小娃娃试试哦~';
+
+    resultDolls.innerHTML = '';
+    if (n === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'shelf-empty';
+      empty.textContent = '小架子空空的，下次一定能抱回家！💪';
+      resultDolls.appendChild(empty);
+    } else {
+      state.caught.forEach((dollId, idx) => {
+        const item = document.createElement('div');
+        item.className = 'shelf-item';
+        item.style.animationDelay = `${idx * 0.09}s`;
+        const c = document.createElement('canvas');
+        c.width = 160;
+        c.height = 160;
+        const cctx = c.getContext('2d');
+        cctx.translate(80, 86);
+        drawPlushArt(cctx, dollId, 1.45, 0);
+        const label = document.createElement('span');
+        label.textContent = DOLL_CATALOG[dollId].name;
+        item.appendChild(c);
+        item.appendChild(label);
+        resultDolls.appendChild(item);
+      });
+    }
+    resultModal.hidden = false;
+  }
+
+  /* =========================================================
+     4. PHYSICS & ANIMATION LOOP (60fps smooth dt)
+     ========================================================= */
+  function update(dt) {
+    state.time += dt;
+    const c = state.claw;
+
+    // Update dolls jiggle
+    for (const d of state.dolls) {
+      if (d.jiggle > 0.001) d.jiggle *= Math.pow(0.06, dt);
+      else d.jiggle = 0;
+    }
+
+    // Swinging chute flap spring physics
+    const flapAccel = -38 * state.flapAngle - 5.5 * state.flapVel;
+    state.flapVel += flapAccel * dt;
+    state.flapAngle += state.flapVel * dt;
+
+    // Claw pendulum sway spring physics
+    const swayAccel = -26 * c.sway - 4.2 * c.swayVel;
+    c.swayVel += swayAccel * dt;
+    c.sway += c.swayVel * dt;
+
+    // Highlight closest doll when idle
+    if (state.phase === 'IDLE') {
+      const cand = findCandidateDoll(c.x, 78);
+      state.hintDollId = cand ? cand.uid : null;
+
+      // Steering input
+      let dir = 0;
+      if (state.input.left) dir -= 1;
+      if (state.input.right) dir += 1;
+
+      const speed = 265;
+      if (state.input.dragX !== null) {
+        const diff = state.input.dragX - c.x;
+        if (Math.abs(diff) > 3) {
+          const step = Math.sign(diff) * Math.min(Math.abs(diff) * 9.5, 420);
+          c.vx = step;
+          c.x += step * dt;
+          if (Math.abs(diff) > 12) Sound.motorTick();
+        } else {
+          c.vx *= 0.7;
+        }
+      } else if (dir !== 0) {
+        c.vx = dir * speed;
+        c.x += c.vx * dt;
+        Sound.motorTick();
+      } else {
+        c.vx *= Math.pow(0.001, dt);
+      }
+
+      c.x = Math.max(CAB.minSteerX, Math.min(CAB.maxSteerX, c.x));
+      // Add gentle pendulum lag opposite to movement
+      c.swayVel += (-c.vx * 0.0045) * dt * 24;
+      c.open += (0.28 - c.open) * Math.min(1, dt * 8);
+    }
+    else if (state.phase === 'DESCENDING') {
+      state.hintDollId = null;
+      // Open prongs wide while lowering
+      c.open += (1.0 - c.open) * Math.min(1, dt * 7);
+      const dropSpeed = 275;
+      c.y += dropSpeed * dt;
+
+      // Gentle friendly magnetic alignment onto candidate doll during descent
+      if (c.grabbedDoll) {
+        const progress = Math.max(0, Math.min(1, (c.y - c.homeY) / Math.max(1, c.targetY - c.homeY)));
+        if (progress > 0.2) {
+          c.x += (c.targetX - c.x) * Math.min(1, dt * 7.5);
+        }
+      }
+
+      if (c.y >= c.targetY) {
+        c.y = c.targetY;
+        c.timer = 0;
+        state.phase = 'GRABBING';
+        if (c.grabbedDoll) {
+          Sound.grabHit();
+          spawnBurst(c.grabbedDoll.x, c.grabbedDoll.y - 6, 18);
+          // Nearby dolls happily jiggle!
+          for (const d of state.dolls) {
+            if (!d.caught && d !== c.grabbedDoll && Math.abs(d.x - c.grabbedDoll.x) < 130) {
+              d.jiggle = 1;
+            }
+          }
+        } else {
+          Sound.gentleMiss();
+        }
+      }
+    }
+    else if (state.phase === 'GRABBING') {
+      c.timer += dt;
+      const targetOpen = c.grabbedDoll ? 0.34 : 0.04;
+      c.open += (targetOpen - c.open) * Math.min(1, dt * 11);
+      if (c.timer >= 0.42) {
+        if (c.grabbedDoll) {
+          c.grabbedDoll.caught = true;
+          Sound.liftChime();
+          c.swayVel += (Math.random() > 0.5 ? 1 : -1) * 1.15;
+          state.phase = 'LIFTING';
+        } else {
+          state.phase = 'MISS_RETURN';
+        }
+      }
+    }
+    else if (state.phase === 'LIFTING') {
+      const liftSpeed = 215;
+      c.y -= liftSpeed * dt;
+      if (c.y <= c.homeY) {
+        c.y = c.homeY;
+        state.phase = 'CARRYING';
+      }
+    }
+    else if (state.phase === 'MISS_RETURN') {
+      const liftSpeed = 260;
+      c.y -= liftSpeed * dt;
+      c.open += (0.28 - c.open) * Math.min(1, dt * 6);
+      if (c.y <= c.homeY) {
+        c.y = c.homeY;
+        // Guide kid gently toward remaining dolls
+        const remain = state.dolls.filter(d => !d.caught);
+        let hint = '哎呀差一点点，再往旁边移移~';
+        if (remain.length > 0) {
+          const nearest = remain.reduce((a, b) => Math.abs(a.x - c.x) < Math.abs(b.x - c.x) ? a : b);
+          hint = nearest.x < c.x ? '哎呀差一点点，再往左边移移~ ◀' : '哎呀差一点点，再往右边移移~ ▶';
+        }
+        showToast(hint, 2600);
+        addFloatingText('差一点点~', c.x, c.y + 70, '#ff8a3d');
+        finishGrabCycle();
+      }
+    }
+    else if (state.phase === 'CARRYING') {
+      const carrySpeed = 250;
+      const diff = CAB.chuteCenter - c.x;
+      if (Math.abs(diff) <= carrySpeed * dt + 2) {
+        c.x = CAB.chuteCenter;
+        c.timer = 0;
+        state.phase = 'DROPPING';
+        // Release the doll into chute!
+        if (c.grabbedDoll) {
+          state.fallingDoll = {
+            id: c.grabbedDoll.id,
+            name: c.grabbedDoll.name,
+            x: c.x,
+            y: c.y + 62,
+            vy: 40,
+            rot: 0,
+            vrot: 2.2,
+            hitFlap: false
+          };
+          c.grabbedDoll = null;
+          Sound.dropFanfare();
+        }
+      } else {
+        const vx = Math.sign(diff) * carrySpeed;
+        c.x += vx * dt;
+        c.swayVel += (-vx * 0.0032) * dt * 20;
+      }
+    }
+    else if (state.phase === 'DROPPING') {
+      c.open += (1.0 - c.open) * Math.min(1, dt * 12);
+      c.timer += dt;
+
+      if (state.fallingDoll) {
+        const fd = state.fallingDoll;
+        fd.vy += 980 * dt;
+        fd.y += fd.vy * dt;
+        fd.rot += fd.vrot * dt;
+
+        if (!fd.hitFlap && fd.y >= CAB.chuteFlapY - 12) {
+          fd.hitFlap = true;
+          state.flapVel = 12.5;
+          spawnBurst(CAB.chuteCenter, CAB.chuteFlapY - 10, 30);
+          state.caught.push(fd.id);
+          showToast(`哇！抓到【${fd.name}】啦！🎉`, 2500);
+          addFloatingText(`+1 ${fd.name}!`, CAB.chuteCenter + 55, CAB.chuteFlapY - 35, '#ff4d6d');
+        }
+        if (fd.y > CAB.glassY + CAB.glassH + 60) {
+          state.fallingDoll = null;
+        }
+      }
+
+      if (!state.fallingDoll && c.timer > 0.72) {
+        // Glide claw back slightly into the play pit for next grab!
+        c.x += (260 - c.x) * Math.min(1, dt * 6.5);
+        c.open += (0.28 - c.open) * Math.min(1, dt * 8);
+        if (Math.abs(c.x - 260) < 8) {
+          c.x = 260;
+          finishGrabCycle();
+        }
+      }
+    }
+
+    // Update particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.vy += 380 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    // Update floating texts
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatingTexts[i];
+      ft.y += ft.vy * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+    }
+  }
+
+  /* =========================================================
+     5. ILLUSTRATED ARCADE CABINET RENDERER
+     ========================================================= */
+  function drawThemedBackdrop(m) {
+    const gx = CAB.glassX, gy = CAB.glassY, gw = CAB.glassW, gh = CAB.glassH;
+    const grad = ctx.createLinearGradient(0, gy, 0, gy + gh);
+    grad.addColorStop(0, m.glassTop);
+    grad.addColorStop(1, m.glassBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(gx, gy, gw, gh);
+
+    if (m.id === 'dino') {
+      // Soft rolling jungle hills & cute volcano silhouette
+      ctx.fillStyle = 'rgba(134, 224, 152, 0.55)';
+      ctx.beginPath(); ctx.arc(gx + 180, gy + gh - 30, 170, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(110, 206, 134, 0.5)';
+      ctx.beginPath(); ctx.arc(gx + 500, gy + gh - 20, 190, Math.PI, 0); ctx.fill();
+      // Soft white clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      [[gx + 210, gy + 72], [gx + 520, gy + 64]].forEach(([cx, cy]) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+        ctx.arc(cx + 22, cy - 6, 26, 0, Math.PI * 2);
+        ctx.arc(cx + 46, cy, 20, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (m.id === 'ultraman') {
+      // Twinkling M78 Nebula stars & ringed planet
+      for (let i = 0; i < 24; i++) {
+        const sx = gx + 30 + ((i * 97) % (gw - 60));
+        const sy = gy + 24 + ((i * 61) % 240);
+        const alpha = 0.45 + 0.5 * Math.sin(state.time * 3 + i);
+        ctx.fillStyle = `rgba(255, 245, 180, ${alpha.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(sx, sy, (i % 3) + 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+      // Cute pastel ringed planet
+      ctx.save();
+      ctx.translate(gx + 540, gy + 92);
+      ctx.fillStyle = 'rgba(165, 216, 255, 0.55)';
+      ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 224, 102, 0.72)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(0, 2, 48, 12, -0.25, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    } else if (m.id === 'plant') {
+      // Warm glowing sun & white garden fence
+      ctx.fillStyle = 'rgba(255, 220, 90, 0.65)';
+      ctx.beginPath(); ctx.arc(gx + 565, gy + 66, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+      for (let fx = gx + 150; fx < gx + gw - 16; fx += 44) {
+        ctx.beginPath();
+        ctx.roundRect(fx, gy + gh - 125, 26, 90, [12, 12, 0, 0]);
+        ctx.fill();
+      }
+    } else {
+      // Dreamy pastel rainbow arc!
+      const cols = ['rgba(255,148,184,0.35)', 'rgba(255,212,102,0.35)', 'rgba(134,239,172,0.35)', 'rgba(125,211,252,0.35)', 'rgba(196,181,253,0.35)'];
+      cols.forEach((col, i) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.arc(gx + gw * 0.58, gy + gh - 50, 240 - i * 18, Math.PI, 0);
+        ctx.stroke();
+      });
+    }
+
+    // Cozy cushioned pit floor (right of chute)
+    ctx.fillStyle = m.floorColor;
+    ctx.fillRect(CAB.chuteX + CAB.chuteW, CAB.floorY - 46, gw - CAB.chuteW, gh - (CAB.floorY - 46 - gy));
+    ctx.fillStyle = m.floorRim;
+    ctx.fillRect(CAB.chuteX + CAB.chuteW, CAB.floorY - 50, gw - CAB.chuteW, 8);
+  }
+
+  function drawChute(m) {
+    const cx = CAB.chuteX;
+    const cw = CAB.chuteW;
+    const topY = CAB.chuteFlapY - 82;
+    const botY = CAB.glassY + CAB.glassH;
+
+    // Chute dark cozy interior
+    ctx.fillStyle = '#3a2434';
+    ctx.fillRect(cx, topY, cw, botY - topY);
+
+    // Chute front glowing rim / playful divider wall
+    ctx.fillStyle = m.cabinetTrim;
+    ctx.beginPath();
+    ctx.roundRect(cx + cw - 12, topY - 12, 18, botY - topY + 12, [9, 9, 0, 0]);
+    ctx.fill();
+    strokePlush(ctx, '#6b3b1c', 3);
+
+    // Cute down arrow inside chute
+    const pulse = 0.72 + 0.28 * Math.sin(state.time * 4.5);
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath();
+    ctx.moveTo(CAB.chuteCenter, topY + 46);
+    ctx.lineTo(CAB.chuteCenter - 16, topY + 24);
+    ctx.lineTo(CAB.chuteCenter - 7, topY + 24);
+    ctx.lineTo(CAB.chuteCenter - 7, topY + 8);
+    ctx.lineTo(CAB.chuteCenter + 7, topY + 8);
+    ctx.lineTo(CAB.chuteCenter + 7, topY + 24);
+    ctx.lineTo(CAB.chuteCenter + 16, topY + 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Swinging translucent flap (hinged on left wall of chute)
+    ctx.save();
+    ctx.translate(cx + 6, CAB.chuteFlapY);
+    ctx.rotate(Math.max(-0.2, Math.min(1.35, state.flapAngle)));
+    ctx.fillStyle = 'rgba(255, 250, 230, 0.78)';
+    ctx.strokeStyle = '#7d4a26';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(0, -5, cw - 20, 12, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // "取物口" label badge on chute front
+    ctx.fillStyle = 'rgba(255, 252, 240, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(cx + 16, botY - 38, cw - 36, 26, 12);
+    ctx.fill();
+    ctx.fillStyle = '#6b3818';
+    ctx.font = '900 14px "Yuanti SC", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('取物口', cx + cw / 2 - 2, botY - 25);
+  }
+
+  function drawClawAssembly() {
+    const c = state.claw;
+
+    // 1. Metallic Top Gantry Rail
+    const railGrad = ctx.createLinearGradient(0, CAB.railY - 12, 0, CAB.railY + 12);
+    railGrad.addColorStop(0, '#eef4fb');
+    railGrad.addColorStop(0.5, '#cbd5e1');
+    railGrad.addColorStop(1, '#94a3b8');
+    ctx.fillStyle = railGrad;
+    ctx.fillRect(CAB.glassX, CAB.railY - 9, CAB.glassW, 18);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(CAB.glassX, CAB.railY - 9); ctx.lineTo(CAB.glassX + CAB.glassW, CAB.railY - 9);
+    ctx.moveTo(CAB.glassX, CAB.railY + 9); ctx.lineTo(CAB.glassX + CAB.glassW, CAB.railY + 9);
+    ctx.stroke();
+
+    // 2. Soft Aiming Guide Beam when IDLE (so 4-year-olds clearly see alignment!)
+    if (state.phase === 'IDLE') {
+      const hasTarget = !!state.hintDollId;
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(0, c.y + 42, 0, CAB.floorY);
+      beamGrad.addColorStop(0, hasTarget ? 'rgba(255, 224, 102, 0.36)' : 'rgba(255, 255, 255, 0.16)');
+      beamGrad.addColorStop(1, hasTarget ? 'rgba(255, 224, 102, 0.04)' : 'rgba(255, 255, 255, 0.02)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(c.x - 16, c.y + 44);
+      ctx.lineTo(c.x + 16, c.y + 44);
+      ctx.lineTo(c.x + 44, CAB.floorY);
+      ctx.lineTo(c.x - 44, CAB.floorY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = hasTarget ? 'rgba(255, 180, 35, 0.72)' : 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y + 48);
+      ctx.lineTo(c.x, CAB.floorY - 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Sliding Carriage Trolley on the rail
+    ctx.save();
+    ctx.fillStyle = '#ff6b8b';
+    ctx.strokeStyle = '#5c2438';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(c.x - 32, CAB.railY - 16, 64, 30, 12);
+    ctx.fill();
+    ctx.stroke();
+    // Trolley wheels
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath(); ctx.arc(c.x - 18, CAB.railY - 1, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(c.x + 18, CAB.railY - 1, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // 4. Steel Cable from Trolley to Claw Head
+    const pivotX = c.x;
+    const pivotY = CAB.railY + 14;
+    const cableLen = Math.max(20, c.y - pivotY);
+    const swayAngle = Math.max(-0.28, Math.min(0.28, c.sway));
+    const headX = pivotX + Math.sin(swayAngle) * cableLen;
+    const headY = pivotY + Math.cos(swayAngle) * cableLen;
+
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(pivotX, pivotY);
+    ctx.lineTo(headX, headY);
+    ctx.stroke();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pivotX - 1, pivotY);
+    ctx.lineTo(headX - 1, headY);
+    ctx.stroke();
+
+    // 5. Articulated 3-Prong Claw + Cradled Doll
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(-swayAngle * 0.7);
+
+    // Back/center prong (drawn behind cradled doll)
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.lineTo(0, 52 - c.open * 6);
+    ctx.stroke();
+
+    // If holding a doll (LIFTING or CARRYING), draw the smiling doll snug inside the prongs!
+    if (c.grabbedDoll && (state.phase === 'LIFTING' || state.phase === 'CARRYING' || (state.phase === 'GRABBING' && c.timer > 0.16))) {
+      ctx.save();
+      ctx.translate(0, 50);
+      const bob = Math.sin(state.time * 10) * 0.04;
+      drawPlushArt(ctx, c.grabbedDoll.id, 0.96, bob);
+      ctx.restore();
+    }
+
+    // Left & Right articulated metallic prongs (drawn in front so they wrap snugly around doll!)
+    const spread = 0.22 + c.open * 0.62; // radians
+    [-1, 1].forEach(side => {
+      ctx.save();
+      ctx.translate(side * 10, 12);
+      ctx.rotate(side * -spread);
+
+      // Upper arm segment
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(side * 24, 24);
+      ctx.lineTo(side * 11, 56);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(side * 24, 24);
+      ctx.lineTo(side * 11, 56);
+      ctx.stroke();
+
+      // Cute soft rubber grip pad at prong tip
+      ctx.fillStyle = '#ff6b8b';
+      ctx.strokeStyle = '#5c2438';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(side * 11, 56, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Elbow joint rivet
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      ctx.arc(side * 24, 24, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Shiny Claw Head Hub with cute star emblem
+    const hubGrad = ctx.createRadialGradient(-6, -4, 3, 0, 2, 22);
+    hubGrad.addColorStop(0, '#fff9db');
+    hubGrad.addColorStop(0.55, '#ffd43b');
+    hubGrad.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = hubGrad;
+    ctx.strokeStyle = '#6b3b1c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 22, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute tiny eyes on claw hub
+    ctx.fillStyle = '#4b2d1f';
+    ctx.beginPath(); ctx.arc(-6, 1, 2.3, 0, Math.PI * 2); ctx.arc(6, 1, 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#4b2d1f'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 3, 3.6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawShowcaseShelf(m) {
+    const sx = CAB.shelfX, sy = CAB.shelfY, sw = CAB.shelfW, sh = CAB.shelfH;
+
+    // Recessed warm shelf window inside cabinet lower panel
+    ctx.fillStyle = '#fff5df';
+    ctx.strokeStyle = '#6b3b1c';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(sx, sy, sw, sh, 20);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner shelf wood plank
+    ctx.fillStyle = '#e7b16a';
+    ctx.beginPath();
+    ctx.roundRect(sx + 10, sy + sh - 18, sw - 20, 11, 6);
+    ctx.fill();
+
+    // Label on left of shelf
+    ctx.fillStyle = '#8f4f22';
+    ctx.font = '900 16px "Yuanti SC", "PingFang SC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎁 战利品', sx + 18, sy + sh / 2 - 4);
+
+    // 5 circular cushions for up to 5 caught dolls
+    const startX = sx + 150;
+    const gap = 104;
+    for (let i = 0; i < MAX_GRABS; i++) {
+      const cx = startX + i * gap;
+      const cy = sy + sh / 2 - 2;
+      // Soft slot ring
+      ctx.fillStyle = state.caught[i] ? 'rgba(255, 224, 102, 0.35)' : 'rgba(214, 168, 110, 0.22)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (state.caught[i]) {
+        ctx.save();
+        ctx.translate(cx, cy + 4);
+        const hop = Math.sin(state.time * 4 + i) * 2;
+        ctx.translate(0, hop);
+        drawPlushArt(ctx, state.caught[i], 0.68, 0);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(155, 105, 58, 0.34)';
+        ctx.font = '900 20px "Yuanti SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★', cx, cy + 1);
+      }
+    }
+  }
+
+  function drawParticlesAndTexts() {
+    for (const p of state.particles) {
+      const alpha = Math.max(0, Math.min(1, p.life / (p.maxLife * 0.6)));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'star') {
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+          const r = p.size;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.shape === 'heart') {
+        const s = p.size * 0.7;
+        ctx.beginPath();
+        ctx.moveTo(0, s);
+        ctx.bezierCurveTo(-s * 1.4, 0, -s * 0.8, -s * 1.2, 0, -s * 0.3);
+        ctx.bezierCurveTo(s * 0.8, -s * 1.2, s * 1.4, 0, 0, s);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    for (const ft of state.floatingTexts) {
+      const alpha = Math.max(0, Math.min(1, ft.life / 0.5));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '1000 24px "Yuanti SC", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  function render() {
+    const m = MACHINES[state.machineId];
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Outer Illustrated Arcade Cabinet Shell
+    ctx.save();
+    const cabGrad = ctx.createLinearGradient(0, CAB.y, 0, CAB.y + CAB.h);
+    cabGrad.addColorStop(0, m.cabinetMain);
+    cabGrad.addColorStop(1, m.cabinetDark);
+    ctx.fillStyle = cabGrad;
+    ctx.strokeStyle = '#5e341d';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(CAB.x, CAB.y, CAB.w, CAB.h, 36);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner bright cabinet highlight bevel
+    ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(CAB.x + 8, CAB.y + 8, CAB.w - 16, CAB.h - 16, 30);
+    ctx.stroke();
+
+    // 2. Top Marquee Canopy & Animated Chasing Bulbs
+    ctx.fillStyle = m.marqueeBg;
+    ctx.strokeStyle = m.cabinetTrim;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(CAB.x + 56, CAB.y + 18, CAB.w - 112, 66, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    // Marquee Title
+    ctx.fillStyle = '#fffef6';
+    ctx.font = '1000 30px "Yuanti SC", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(60, 25, 10, 0.35)';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 3;
+    ctx.fillText(m.title, W / 2, CAB.y + 52);
+    ctx.shadowOffsetY = 0;
+
+    // Animated pastel marquee fairy lights
+    const bulbCount = 14;
+    for (let i = 0; i < bulbCount; i++) {
+      const bx = CAB.x + 82 + (i / (bulbCount - 1)) * (CAB.w - 164);
+      const by = CAB.y + 92;
+      const lit = (Math.floor(state.time * 4) + i) % 2 === 0;
+      ctx.fillStyle = lit ? m.lights[i % m.lights.length] : 'rgba(255,255,255,0.42)';
+      ctx.beginPath();
+      ctx.arc(bx, by, lit ? 6.5 : 5, 0, Math.PI * 2);
+      ctx.fill();
+      if (lit) {
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.beginPath(); ctx.arc(bx - 1.5, by - 1.5, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 3. Glass Window Interior (clipped!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(CAB.glassX, CAB.glassY, CAB.glassW, CAB.glassH, 22);
+    ctx.clip();
+
+    drawThemedBackdrop(m);
+
+    // Draw back row dolls first, then front row dolls
+    const activeDolls = state.dolls.filter(d => !d.caught).sort((a, b) => a.row - b.row);
+    for (const d of activeDolls) {
+      const isHint = d.uid === state.hintDollId && state.phase === 'IDLE';
+      const bobY = Math.sin(state.time * (isHint ? 6.5 : 2.4) + d.bobOffset) * (isHint ? 4.5 : 1.6);
+      const jiggleRot = d.jiggle * Math.sin(state.time * 28) * 0.16;
+
+      ctx.save();
+      ctx.translate(d.x, d.y + bobY);
+
+      // Warm golden target halo under the lined-up doll!
+      if (isHint) {
+        const glowR = 46 + Math.sin(state.time * 7) * 4;
+        const g = ctx.createRadialGradient(0, 0, 10, 0, 0, glowR);
+        g.addColorStop(0, 'rgba(255, 232, 102, 0.72)');
+        g.addColorStop(1, 'rgba(255, 232, 102, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawPlushArt(ctx, d.id, d.scale * (isHint ? 1.06 : 1), d.tilt + jiggleRot);
+      ctx.restore();
+    }
+
+    // Draw falling doll tumbling down into chute
+    if (state.fallingDoll) {
+      const fd = state.fallingDoll;
+      ctx.save();
+      ctx.translate(fd.x, fd.y);
+      drawPlushArt(ctx, fd.id, 0.94, fd.rot);
+      ctx.restore();
+    }
+
+    drawChute(m);
+    drawClawAssembly();
+    drawParticlesAndTexts();
+
+    // Glossy diagonal glass glare streaks
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(CAB.glassX + 34, CAB.glassY);
+    ctx.lineTo(CAB.glassX + 108, CAB.glassY);
+    ctx.lineTo(CAB.glassX + 26, CAB.glassY + 230);
+    ctx.lineTo(CAB.glassX, CAB.glassY + 180);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+    ctx.beginPath();
+    ctx.moveTo(CAB.glassX + CAB.glassW - 120, CAB.glassY);
+    ctx.lineTo(CAB.glassX + CAB.glassW - 76, CAB.glassY);
+    ctx.lineTo(CAB.glassX + CAB.glassW - 190, CAB.glassY + 280);
+    ctx.lineTo(CAB.glassX + CAB.glassW - 224, CAB.glassY + 280);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore(); // end glass clip
+
+    // Glass outer bezel frame
+    ctx.strokeStyle = '#5e341d';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(CAB.glassX, CAB.glassY, CAB.glassW, CAB.glassH, 22);
+    ctx.stroke();
+
+    // 4. Lower Showcase Shelf inside cabinet
+    drawShowcaseShelf(m);
+
+    ctx.restore();
+  }
+
+  /* =========================================================
+     6. RESPONSIVE HIGH-DPI CANVAS SIZING & PREVIEW CARDS
+     ========================================================= */
+  let canvasScale = 1;
+  function resizeCanvas() {
+    const rect = stageEl.getBoundingClientRect();
+    const availW = Math.max(240, rect.width - 4);
+    const availH = Math.max(200, rect.height - 4);
+    const scale = Math.min(availW / W, availH / H);
+    canvasScale = scale;
+    const cssW = Math.round(W * scale);
+    const cssH = Math.round(H * scale);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.style.width = cssW + 'px';
+    canvas.style.height = cssH + 'px';
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform((canvas.width / W), 0, 0, (canvas.height / H), 0, 0);
+  }
+
+  function renderSelectorPreviews() {
+    document.querySelectorAll('canvas[data-preview]').forEach(cv => {
+      const mId = cv.dataset.preview;
+      const m = MACHINES[mId];
+      cv.width = 480;
+      cv.height = 212;
+      const pctx = cv.getContext('2d');
+      pctx.setTransform(2, 0, 0, 2, 0, 0);
+      pctx.clearRect(0, 0, 240, 106);
+      const xs = [46, 120, 194];
+      m.preview.forEach((dollId, idx) => {
+        pctx.save();
+        pctx.translate(xs[idx], idx === 1 ? 58 : 62);
+        drawPlushArt(pctx, dollId, idx === 1 ? 0.96 : 0.86, (idx - 1) * 0.08);
+        pctx.restore();
+      });
+    });
+  }
+
+  /* =========================================================
+     7. KID-FRIENDLY INPUTS (Hold + Tap + Direct Glass Drag + Keys)
+     ========================================================= */
+  function bindMoveButton(btn, key) {
+    const down = (e) => {
+      e.preventDefault();
+      Sound.unlock();
+      if (btn.disabled) return;
+      state.input[key] = true;
+      btn.classList.add('pressed');
+      // Single-tap nudge so quick taps move visibly even if released instantly!
+      const nudge = key === 'left' ? -22 : 22;
+      state.claw.x = Math.max(CAB.minSteerX, Math.min(CAB.maxSteerX, state.claw.x + nudge));
+      Sound.motorTick();
+    };
+    const up = () => {
+      state.input[key] = false;
+      btn.classList.remove('pressed');
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
+  }
+
+  bindMoveButton(leftBtn, 'left');
+  bindMoveButton(rightBtn, 'right');
+
+  grabBtn.addEventListener('pointerdown', () => {
+    Sound.unlock();
+    if (!grabBtn.disabled) grabBtn.classList.add('pressed');
+  });
+  grabBtn.addEventListener('pointerup', () => grabBtn.classList.remove('pressed'));
+  grabBtn.addEventListener('pointercancel', () => grabBtn.classList.remove('pressed'));
+  grabBtn.addEventListener('pointerleave', () => grabBtn.classList.remove('pressed'));
+  grabBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    Sound.unlock();
+    triggerGrab();
+  });
+
+  // Direct touch / drag inside glass window to steer claw effortlessly!
+  let draggingGlass = false;
+  function pointerToLogicalX(e) {
+    const r = canvas.getBoundingClientRect();
+    const lx = ((e.clientX - r.left) / Math.max(1, r.width)) * W;
+    return Math.max(CAB.minSteerX, Math.min(CAB.maxSteerX, lx));
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    Sound.unlock();
+    if (state.phase !== 'IDLE' || !selectorModal.hidden || !resultModal.hidden) return;
+    draggingGlass = true;
+    canvas.setPointerCapture(e.pointerId);
+    state.input.dragX = pointerToLogicalX(e);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!draggingGlass) return;
+    state.input.dragX = pointerToLogicalX(e);
+  });
+  function stopGlassDrag() {
+    draggingGlass = false;
+    state.input.dragX = null;
+  }
+  canvas.addEventListener('pointerup', stopGlassDrag);
+  canvas.addEventListener('pointercancel', stopGlassDrag);
+
+  // Keyboard support for desktop / iPad keyboards
+  window.addEventListener('keydown', (e) => {
+    if (!selectorModal.hidden || !resultModal.hidden) return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      e.preventDefault();
+      state.input.left = true;
+      leftBtn.classList.add('pressed');
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      e.preventDefault();
+      state.input.right = true;
+      rightBtn.classList.add('pressed');
+    } else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown') {
+      e.preventDefault();
+      triggerGrab();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      state.input.left = false;
+      leftBtn.classList.remove('pressed');
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      state.input.right = false;
+      rightBtn.classList.remove('pressed');
+    }
+  });
+
+  // Top bar & modal buttons
+  muteBtn.addEventListener('click', () => {
+    const next = !Sound.isMuted();
+    Sound.setMuted(next);
+    muteBtn.textContent = next ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', String(next));
+    if (!next) Sound.pop();
+  });
+
+  switchMachineBtn.addEventListener('click', () => {
+    Sound.pop();
+    closeSelectorBtn.hidden = !state.started;
+    selectorModal.hidden = false;
+    updateControlsUI();
+  });
+
+  closeSelectorBtn.addEventListener('click', () => {
+    Sound.pop();
+    selectorModal.hidden = true;
+    updateControlsUI();
+  });
+
+  document.querySelectorAll('.machine-card').forEach(card => {
+    card.addEventListener('click', () => {
+      Sound.unlock();
+      Sound.pop();
+      startRound(card.dataset.m);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    Sound.pop();
+    startRound(state.machineId);
+  });
+
+  resultSwitchBtn.addEventListener('click', () => {
+    Sound.pop();
+    resultModal.hidden = true;
+    closeSelectorBtn.hidden = true;
+    selectorModal.hidden = false;
+    updateControlsUI();
+  });
+
+  /* =========================================================
+     8. MAIN LOOP & INIT
+     ========================================================= */
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  new ResizeObserver(resizeCanvas).observe(stageEl);
+  window.addEventListener('resize', resizeCanvas);
+
+  // Initialize previews and default backdrop machine (selector modal shown on load)
+  renderSelectorPreviews();
+  spawnDollsForMachine('dino');
+  renderTokens();
+  updateControlsUI();
+  resizeCanvas();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

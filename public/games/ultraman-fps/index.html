@@ -1,0 +1,3107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3da5ff">
+<title>奥特曼 · 光之守护者</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231d4ed8'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%2338f6ff' stroke='%23ffe66d' stroke-width='5'/%3E%3Cpath d='M32 10l4 10h10l-8 6 3 10-9-6-9 6 3-10-8-6h10z' fill='%23ffffff' opacity='.85'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+:root {
+  --font: "Yuanti SC", "Hiragino Maru Gothic ProN", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --safe-top: max(10px, env(safe-area-inset-top));
+  --safe-bottom: max(12px, env(safe-area-inset-bottom));
+  --safe-left: max(12px, env(safe-area-inset-left));
+  --safe-right: max(12px, env(safe-area-inset-right));
+  --hero-accent: #a855f7;
+  --hero-glow: #fde047;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #22356b;
+  font-family: var(--font);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#game-root {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Top HUD Bar */
+#top-hud {
+  position: absolute;
+  top: var(--safe-top);
+  left: var(--safe-left);
+  right: var(--safe-right);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#top-hud > * {
+  pointer-events: auto;
+}
+
+#hub-home-fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: clamp(42px, 6.2dvh, 54px);
+  padding: 0 clamp(12px, 2vw, 18px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffef6 0%, #ffe8a3 100%);
+  border: 3px solid #7c4716;
+  box-shadow: 0 4px 0 #5b3110, 0 8px 16px rgba(15, 23, 42, 0.25);
+  color: #5b3110;
+  font-weight: 900;
+  font-size: clamp(14px, 2.2dvh, 18px);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.12s ease;
+}
+#hub-home-fab:active {
+  transform: translateY(3px) scale(0.96);
+}
+
+/* Center Color Timer + Mission Progress */
+.hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  pointer-events: none !important;
+}
+
+.color-timer-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 28, 66, 0.62);
+  border: 2.5px solid rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.color-timer-gem {
+  width: clamp(26px, 4dvh, 34px);
+  height: clamp(26px, 4dvh, 34px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #67f3ff 35%, #0ea5e9 75%, #0369a1 100%);
+  border: 3px solid #fde68a;
+  box-shadow: 0 0 14px #38f6ff, inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+  animation: gemPulse 1.8s ease-in-out infinite;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.color-timer-gem.mega-ready {
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fef08a 35%, #f472b6 70%, #8b5cf6 100%);
+  box-shadow: 0 0 18px #fde047, 0 0 28px #f472b6;
+  animation: gemPulseFast 0.65s ease-in-out infinite;
+}
+
+.color-timer-gem.boing-flash {
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fde047 40%, #fb923c 80%, #ea580c 100%);
+  box-shadow: 0 0 18px #fb923c;
+}
+
+@keyframes gemPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes gemPulseFast {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+
+.progress-stars {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 0.9vw, 7px);
+}
+
+.prog-badge {
+  width: clamp(20px, 3.2dvh, 28px);
+  height: clamp(20px, 3.2dvh, 28px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(12px, 2dvh, 17px);
+  background: rgba(255, 255, 255, 0.16);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.45);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s ease;
+}
+
+.prog-badge.cleared {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border-color: #ffffff;
+  color: #ffffff;
+  transform: scale(1.14);
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.9);
+}
+
+/* Top Right Controls */
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: clamp(42px, 6.2dvh, 54px);
+  height: clamp(42px, 6.2dvh, 54px);
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(224, 242, 254, 0.92) 100%);
+  box-shadow: 0 4px 0 rgba(30, 58, 138, 0.45), 0 8px 16px rgba(15, 23, 42, 0.22);
+  font-size: clamp(19px, 3dvh, 25px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease;
+}
+.icon-btn:active {
+  transform: translateY(3px) scale(0.94);
+}
+
+/* Floating Cheer Banner */
+#cheer-banner {
+  position: absolute;
+  top: calc(var(--safe-top) + clamp(54px, 7.8dvh, 70px));
+  left: 50%;
+  transform: translateX(-50%) scale(0.85);
+  z-index: 18;
+  pointer-events: none;
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf0 0%, #fef08a 100%);
+  border: 3px solid #b45309;
+  color: #78350f;
+  font-weight: 900;
+  font-size: clamp(14px, 2.3dvh, 19px);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.22);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#cheer-banner.show {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* Bottom Skill Dock */
+#skill-dock {
+  position: absolute;
+  bottom: var(--safe-bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(10px, 2.4vw, 22px);
+  padding: 0 10px;
+  width: min(96vw, 540px);
+  pointer-events: none;
+}
+
+.skill-btn {
+  pointer-events: auto;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 170px;
+  height: clamp(74px, 11.2dvh, 96px);
+  border-radius: 26px;
+  border: 4px solid #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  color: #ffffff;
+  font-family: var(--font);
+  font-weight: 900;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 0 rgba(15, 23, 42, 0.38), 0 10px 22px rgba(15, 23, 42, 0.28);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.18s ease;
+  padding: 6px 6px 8px;
+}
+
+.skill-btn:active {
+  transform: translateY(4px) scale(0.95);
+}
+
+.skill-btn .sk-ico {
+  font-size: clamp(26px, 4.3dvh, 36px);
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+
+.skill-btn .sk-label {
+  font-size: clamp(13px, 2.1dvh, 17px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.skill-btn.laser {
+  background: linear-gradient(180deg, #ff7b54 0%, #ef4444 55%, #b91c1c 100%);
+  box-shadow: 0 6px 0 #7f1d1d, 0 10px 22px rgba(15, 23, 42, 0.3);
+}
+
+.skill-btn.ice {
+  background: linear-gradient(180deg, #67e8f9 0%, #0ea5e9 55%, #0369a1 100%);
+  box-shadow: 0 6px 0 #0c4a6e, 0 10px 22px rgba(15, 23, 42, 0.3);
+}
+
+.skill-btn.mega {
+  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 55%, #047857 100%);
+  box-shadow: 0 6px 0 #064e3b, 0 10px 22px rgba(15, 23, 42, 0.3);
+}
+
+.skill-btn.selected {
+  transform: translateY(-7px) scale(1.05);
+  border-color: #fef08a;
+  box-shadow: 0 10px 0 rgba(15, 23, 42, 0.35), 0 0 22px rgba(254, 240, 138, 0.92);
+}
+
+.skill-btn.mega.ready {
+  background: linear-gradient(135deg, #f43f5e 0%, #f59e0b 25%, #facc15 45%, #34d399 68%, #38bdf8 85%, #a855f7 100%);
+  background-size: 220% 220%;
+  border-color: #ffffff;
+  box-shadow: 0 7px 0 #6b21a8, 0 0 26px rgba(253, 224, 71, 0.95), 0 0 42px rgba(244, 114, 182, 0.65);
+  animation: rainbowShift 1.6s linear infinite, megaBounce 0.95s ease-in-out infinite;
+}
+
+@keyframes rainbowShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes megaBounce {
+  0%, 100% { transform: translateY(-4px) scale(1.03); }
+  50% { transform: translateY(-10px) scale(1.09); }
+}
+
+.charge-dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 2px;
+}
+.charge-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.32);
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.charge-dot.lit {
+  background: #fef08a;
+  box-shadow: 0 0 8px #fef08a;
+  transform: scale(1.22);
+}
+
+.ready-pill {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fef08a;
+  color: #7c2d12;
+  border: 2.5px solid #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  text-shadow: none;
+  display: none;
+}
+.skill-btn.mega.ready .ready-pill {
+  display: block;
+}
+
+/* Overlays (Start & Victory) */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-top) + 46px) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: radial-gradient(circle at 50% 35%, rgba(30, 58, 138, 0.52) 0%, rgba(15, 23, 42, 0.78) 100%);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  transition: opacity 0.25s ease;
+}
+
+.overlay[hidden] {
+  display: none !important;
+}
+
+.modal-card {
+  width: min(94vw, 600px);
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 56px);
+  overflow-y: auto;
+  border-radius: 32px;
+  background: linear-gradient(180deg, #fffef8 0%, #f0f9ff 62%, #e0f2fe 100%);
+  border: 5px solid #ffffff;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.45), inset 0 0 0 3px rgba(56, 189, 248, 0.35);
+  padding: clamp(14px, 2.6dvh, 24px) clamp(14px, 3vw, 26px);
+  text-align: center;
+  color: #1e293b;
+}
+
+.game-title {
+  margin: 0;
+  font-size: clamp(24px, 4.4dvh, 36px);
+  font-weight: 1000;
+  color: #1d4ed8;
+  letter-spacing: 0.04em;
+  text-shadow: 0 3px 0 #fde047, 0 6px 14px rgba(29, 78, 216, 0.22);
+}
+
+.game-subtitle {
+  margin: 4px 0 clamp(10px, 1.8dvh, 16px);
+  font-size: clamp(13px, 2.1dvh, 16px);
+  font-weight: 800;
+  color: #475569;
+}
+
+.pick-section {
+  margin-bottom: clamp(10px, 1.9dvh, 16px);
+  text-align: left;
+}
+
+.pick-heading {
+  font-size: clamp(14px, 2.1dvh, 17px);
+  font-weight: 900;
+  color: #334155;
+  margin: 0 0 8px 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(8px, 1.8vw, 14px);
+}
+
+.choice-card {
+  position: relative;
+  border-radius: 22px;
+  padding: clamp(8px, 1.4dvh, 13px) 6px;
+  background: #ffffff;
+  border: 3.5px solid #cbd5e1;
+  box-shadow: 0 5px 0 #cbd5e1;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.choice-card:active {
+  transform: translateY(3px) scale(0.96);
+}
+
+.choice-card.selected {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  box-shadow: 0 6px 0 #d97706, 0 0 18px rgba(251, 191, 36, 0.55);
+  transform: translateY(-3px) scale(1.03);
+}
+
+.choice-card.selected::after {
+  content: "✓";
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.22);
+}
+
+.hero-avatar {
+  width: clamp(46px, 7.6dvh, 64px);
+  height: clamp(46px, 7.6dvh, 64px);
+  display: block;
+}
+
+.scene-emoji {
+  font-size: clamp(30px, 5.2dvh, 44px);
+  line-height: 1.05;
+}
+
+.choice-name {
+  font-size: clamp(14px, 2.2dvh, 18px);
+  font-weight: 900;
+  color: #1e293b;
+}
+
+.choice-tag {
+  font-size: clamp(11px, 1.6dvh, 13px);
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.start-btn {
+  width: 100%;
+  max-width: 340px;
+  height: clamp(56px, 8.2dvh, 68px);
+  margin: 4px auto 0;
+  border: 4px solid #ffffff;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  box-shadow: 0 7px 0 #14532d, 0 12px 24px rgba(22, 163, 74, 0.4);
+  color: #ffffff;
+  font-family: var(--font);
+  font-size: clamp(20px, 3.1dvh, 25px);
+  font-weight: 1000;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.start-btn:active {
+  transform: translateY(4px) scale(0.96);
+}
+
+/* Victory Modal */
+.victory-stars {
+  font-size: clamp(36px, 6.5dvh, 56px);
+  letter-spacing: 8px;
+  margin: 2px 0 6px;
+  animation: popStars 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes popStars {
+  0% { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.rest-card {
+  margin: 14px auto 18px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  border: 3px solid #fbbf24;
+  color: #78350f;
+  font-size: clamp(16px, 2.5dvh, 20px);
+  font-weight: 900;
+  line-height: 1.55;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+.victory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.action-btn {
+  flex: 1 1 170px;
+  min-height: clamp(54px, 7.6dvh, 64px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 4px solid #ffffff;
+  font-family: var(--font);
+  font-size: clamp(17px, 2.6dvh, 21px);
+  font-weight: 1000;
+  color: #ffffff;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.14s ease;
+}
+.action-btn:active {
+  transform: translateY(4px) scale(0.96);
+}
+
+.action-btn.home-btn {
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+  box-shadow: 0 6px 0 #b45309, 0 10px 20px rgba(245, 158, 11, 0.35);
+}
+
+.action-btn.replay-btn {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  box-shadow: 0 6px 0 #075985, 0 10px 20px rgba(2, 132, 199, 0.35);
+}
+
+/* Narrow mobile / portrait HUD wrap — zero overlap */
+@media (max-width: 620px) {
+  #top-hud {
+    flex-wrap: wrap;
+    row-gap: 7px;
+  }
+  #hub-home-fab {
+    order: 1;
+    height: 42px;
+    padding: 0 13px;
+    font-size: 15px;
+  }
+  .hud-right {
+    order: 2;
+    gap: 7px;
+  }
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+  }
+  .hud-center {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .color-timer-wrap {
+    padding: 3px 12px 3px 8px;
+    gap: 7px;
+  }
+  .color-timer-gem {
+    width: 24px;
+    height: 24px;
+  }
+  .prog-badge {
+    width: 22px;
+    height: 22px;
+    font-size: 13px;
+  }
+  #cheer-banner {
+    top: calc(var(--safe-top) + 92px);
+    font-size: 14px;
+    padding: 5px 14px;
+  }
+  .overlay {
+    padding-top: calc(var(--safe-top) + 56px);
+  }
+}
+
+/* Landscape compact adjustments */
+@media (max-height: 520px) {
+  .modal-card {
+    padding: 12px 18px;
+  }
+  .game-subtitle {
+    margin-bottom: 6px;
+  }
+  .pick-section {
+    margin-bottom: 8px;
+  }
+  .choice-card {
+    padding: 6px 4px;
+  }
+  .skill-btn {
+    height: 66px;
+    border-radius: 20px;
+  }
+}
+</style>
+</head>
+<body>
+<div id="game-root">
+  <canvas id="scene-canvas" aria-label="奥特曼第一视角打怪兽画布"></canvas>
+
+  <!-- Top HUD -->
+  <header id="top-hud">
+    <a id="hub-home-fab" href="../../index.html" aria-label="返回小游戏乐园">🏠 乐园</a>
+
+    <div class="hud-center" aria-live="polite">
+      <div class="color-timer-wrap">
+        <div id="color-timer" class="color-timer-gem" title="奥特曼彩色计时器"></div>
+        <div id="progress-stars" class="progress-stars" aria-label="已打跑的调皮怪兽数量"></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <button id="switch-btn" class="icon-btn" type="button" aria-label="换奥特曼和场景" title="换奥特曼和场景">🎭</button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="声音开关" title="声音开关">🔊</button>
+    </div>
+  </header>
+
+  <!-- Friendly cheer banner -->
+  <div id="cheer-banner" role="status">点一下怪兽，发射光线！</div>
+
+  <!-- Bottom 3 Chunky Skill Buttons -->
+  <nav id="skill-dock" aria-label="奥特曼技能按钮">
+    <button id="btn-laser" class="skill-btn laser selected" type="button" data-skill="laser">
+      <span class="sk-ico">⚡</span>
+      <span class="sk-label">光线射击</span>
+    </button>
+    <button id="btn-ice" class="skill-btn ice" type="button" data-skill="ice">
+      <span class="sk-ico">❄️</span>
+      <span class="sk-label">冰冻光环</span>
+    </button>
+    <button id="btn-mega" class="skill-btn mega" type="button" data-skill="mega">
+      <span class="ready-pill">满啦！点我！</span>
+      <span class="sk-ico" id="mega-ico">🛡️</span>
+      <span class="sk-label" id="mega-label">彩虹护盾</span>
+      <div class="charge-dots" id="charge-dots" aria-hidden="true">
+        <span class="charge-dot"></span>
+        <span class="charge-dot"></span>
+        <span class="charge-dot"></span>
+      </div>
+    </button>
+  </nav>
+
+  <!-- Start / Hero & Scene Selection Overlay -->
+  <section id="start-overlay" class="overlay" aria-label="选择奥特曼和场景">
+    <div class="modal-card">
+      <h1 class="game-title">✨ 奥特曼 · 光之守护者 ✨</h1>
+      <p class="game-subtitle">戴上奥特曼目镜，点一下调皮怪兽把它们送回家！</p>
+
+      <div class="pick-section">
+        <div class="pick-heading">🦸 选一位奥特曼</div>
+        <div class="pick-grid" id="hero-grid">
+          <button type="button" class="choice-card selected" data-hero="tiga">
+            <svg class="hero-avatar" viewBox="0 0 80 80" aria-hidden="true">
+              <circle cx="40" cy="40" r="36" fill="#ede9fe" stroke="#a855f7" stroke-width="4"/>
+              <path d="M40 8 L46 22 L40 27 L34 22 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+              <path d="M20 44 C20 24 30 16 40 16 C50 16 60 24 60 44 C60 58 50 66 40 66 C30 66 20 58 20 44 Z" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/>
+              <path d="M26 26 Q40 20 54 26 L51 34 Q40 30 29 34 Z" fill="#7e22ce"/>
+              <polygon points="40,21 44,29 40,35 36,29" fill="#38f6ff" stroke="#fde047" stroke-width="2"/>
+              <ellipse cx="30" cy="43" rx="7" ry="5" transform="rotate(14 30 43)" fill="#fef08a" stroke="#d97706" stroke-width="2"/>
+              <ellipse cx="50" cy="43" rx="7" ry="5" transform="rotate(-14 50 43)" fill="#fef08a" stroke="#d97706" stroke-width="2"/>
+              <path d="M23 56 Q40 63 57 56" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <span class="choice-name">迪迦</span>
+            <span class="choice-tag" style="background:linear-gradient(90deg,#9333ea,#eab308)">紫金光线</span>
+          </button>
+
+          <button type="button" class="choice-card" data-hero="zero">
+            <svg class="hero-avatar" viewBox="0 0 80 80" aria-hidden="true">
+              <circle cx="40" cy="40" r="36" fill="#e0f2fe" stroke="#0284c7" stroke-width="4"/>
+              <path d="M24 10 L33 27 L27 29 Z" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+              <path d="M56 10 L47 27 L53 29 Z" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+              <path d="M20 44 C20 24 30 17 40 17 C50 17 60 24 60 44 C60 58 50 66 40 66 C30 66 20 58 20 44 Z" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/>
+              <path d="M25 27 Q40 20 55 27 L52 35 Q40 31 28 35 Z" fill="#0284c7"/>
+              <circle cx="40" cy="29" r="5" fill="#22d3ee" stroke="#ffffff" stroke-width="2"/>
+              <polygon points="23,40 36,44 33,49 23,46" fill="#fef08a" stroke="#d97706" stroke-width="1.8"/>
+              <polygon points="57,40 44,44 47,49 57,46" fill="#fef08a" stroke="#d97706" stroke-width="1.8"/>
+              <path d="M23 56 Q40 63 57 56" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <span class="choice-name">赛罗</span>
+            <span class="choice-tag" style="background:linear-gradient(90deg,#0284c7,#22d3ee)">冰蓝光线</span>
+          </button>
+
+          <button type="button" class="choice-card" data-hero="taro">
+            <svg class="hero-avatar" viewBox="0 0 80 80" aria-hidden="true">
+              <circle cx="40" cy="40" r="36" fill="#ffedd5" stroke="#ea580c" stroke-width="4"/>
+              <path d="M21 15 Q20 28 29 31 L33 25 Q27 22 25 14 Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+              <path d="M59 15 Q60 28 51 31 L47 25 Q53 22 55 14 Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+              <path d="M36 9 L44 9 L43 24 L37 24 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+              <path d="M21 44 C21 25 30 18 40 18 C50 18 59 25 59 44 C59 58 50 66 40 66 C30 66 21 58 21 44 Z" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/>
+              <circle cx="40" cy="28" r="5" fill="#4ade80" stroke="#fde047" stroke-width="2"/>
+              <ellipse cx="30" cy="43" rx="7" ry="5" transform="rotate(10 30 43)" fill="#fef08a" stroke="#d97706" stroke-width="2"/>
+              <ellipse cx="50" cy="43" rx="7" ry="5" transform="rotate(-10 50 43)" fill="#fef08a" stroke="#d97706" stroke-width="2"/>
+              <path d="M23 56 Q40 63 57 56" fill="none" stroke="#f97316" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <span class="choice-name">泰罗</span>
+            <span class="choice-tag" style="background:linear-gradient(90deg,#ef4444,#f59e0b)">暖橙光线</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pick-section">
+        <div class="pick-heading">🗺️ 选一个守护地方</div>
+        <div class="pick-grid" id="scene-grid">
+          <button type="button" class="choice-card selected" data-scene="city">
+            <span class="scene-emoji">🏙️</span>
+            <span class="choice-name">阳光城市</span>
+          </button>
+          <button type="button" class="choice-card" data-scene="bay">
+            <span class="scene-emoji">🌊</span>
+            <span class="choice-name">彩虹海湾</span>
+          </button>
+          <button type="button" class="choice-card" data-scene="space">
+            <span class="scene-emoji">🌌</span>
+            <span class="choice-name">星空基地</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="start-play-btn" class="start-btn" type="button">🚀 出发守护地球！</button>
+    </div>
+  </section>
+
+  <!-- Victory Celebration Overlay -->
+  <section id="victory-overlay" class="overlay" hidden aria-label="胜利庆祝">
+    <div class="modal-card">
+      <div class="victory-stars" aria-label="获得三颗星星">⭐⭐⭐</div>
+      <h2 class="game-title" id="victory-title">地球守好啦！</h2>
+      <p class="game-subtitle" id="victory-sub">7只调皮小怪兽全都晕乎乎飞回家啦！</p>
+      <div class="rest-card">
+        地球守好啦！伸个懒腰，喝口水，休息一下眼睛吧 👀💧
+      </div>
+      <div class="victory-actions">
+        <a class="action-btn home-btn" href="../../index.html">🏠 换一个玩</a>
+        <button id="replay-btn" class="action-btn replay-btn" type="button">🔄 再玩一次</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Safe fallback for older iPad Safari lacking CanvasRenderingContext2D.roundRect
+  if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      const rad = Math.min(typeof r === 'number' ? r : 0, Math.abs(w) / 2, Math.abs(h) / 2);
+      this.moveTo(x + rad, y);
+      this.arcTo(x + w, y, x + w, y + h, rad);
+      this.arcTo(x + w, y + h, x, y + h, rad);
+      this.arcTo(x, y + h, x, y, rad);
+      this.arcTo(x, y, x + w, y, rad);
+      this.closePath();
+      return this;
+    };
+  }
+
+  /* =========================================================
+   * 1. Configuration: Heroes, Scenes & Cute Kaiju
+   * ========================================================= */
+  const TOTAL_MONSTERS = 7;
+  const MEGA_HITS_NEEDED = 3;
+
+  const HEROES = {
+    tiga: {
+      id: 'tiga',
+      name: '迪迦',
+      beamName: '哉佩利敖光线',
+      armSilver: '#e8eef7',
+      armShadow: '#9fb0cc',
+      stripe1: '#7e22ce',
+      stripe2: '#ef4444',
+      goldTrim: '#facc15',
+      beamCore: '#ffffff',
+      beamMid: '#e879f9',
+      beamOuter: '#7e22ce',
+      beamSpark: '#fde047',
+      visorTint: 'rgba(168, 85, 247, 0.28)'
+    },
+    zero: {
+      id: 'zero',
+      name: '赛罗',
+      beamName: '赛罗集束光线',
+      armSilver: '#eef6ff',
+      armShadow: '#93b4d8',
+      stripe1: '#0284c7',
+      stripe2: '#ef4444',
+      goldTrim: '#38f6ff',
+      beamCore: '#ffffff',
+      beamMid: '#38bdf8',
+      beamOuter: '#1d4ed8',
+      beamSpark: '#67e8f9',
+      visorTint: 'rgba(14, 165, 233, 0.28)'
+    },
+    taro: {
+      id: 'taro',
+      name: '泰罗',
+      beamName: '斯特利姆光线',
+      armSilver: '#f8fafc',
+      armShadow: '#a8b3c7',
+      stripe1: '#dc2626',
+      stripe2: '#f97316',
+      goldTrim: '#fde047',
+      beamCore: '#ffffff',
+      beamMid: '#fb923c',
+      beamOuter: '#dc2626',
+      beamSpark: '#fef08a',
+      visorTint: 'rgba(249, 115, 22, 0.26)'
+    }
+  };
+
+  const SCENES = {
+    city: { id: 'city', name: '阳光城市', themeColor: '#4ec5ff' },
+    bay:  { id: 'bay',  name: '彩虹海湾', themeColor: '#38bdf8' },
+    space:{ id: 'space',name: '星空基地', themeColor: '#312e81' }
+  };
+
+  const KAIJU_SPECIES = [
+    {
+      kind: 'dino',
+      name: '刺刺恐龙仔',
+      body: '#4ade80',
+      belly: '#fef08a',
+      accent: '#fb923c',
+      cheek: '#fda4af',
+      baseHp: 3,
+      speed: 0.052,
+      hopFreq: 3.1,
+      hopAmp: 0.09
+    },
+    {
+      kind: 'claw',
+      name: '大钳星人',
+      body: '#60a5fa',
+      belly: '#e0f2fe',
+      accent: '#c084fc',
+      cheek: '#f9a8d4',
+      baseHp: 3,
+      speed: 0.056,
+      hopFreq: 3.6,
+      hopAmp: 0.06
+    },
+    {
+      kind: 'jelly',
+      name: '果冻布丁怪',
+      body: '#f472b6',
+      belly: '#fce7f3',
+      accent: '#fde047',
+      cheek: '#fb7185',
+      baseHp: 3,
+      speed: 0.054,
+      hopFreq: 4.1,
+      hopAmp: 0.14
+    },
+    {
+      kind: 'horn',
+      name: '独角团子怪',
+      body: '#fb923c',
+      belly: '#ffedd5',
+      accent: '#38bdf8',
+      cheek: '#fda4af',
+      baseHp: 4,
+      speed: 0.048,
+      hopFreq: 2.8,
+      hopAmp: 0.08
+    }
+  ];
+
+  const DEFEAT_QUIPS = [
+    '哎呀晕啦~',
+    '我飞走啦~',
+    '好闪呀~',
+    '不捣蛋啦~',
+    '转圈圈啦~',
+    '下次乖乖哒~'
+  ];
+
+  /* =========================================================
+   * 2. Web Audio API Warm Kid-Friendly Sound Synthesizer
+   * ========================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      return this.muted;
+    }
+
+    _tone({ type = 'sine', f1 = 440, f2 = 440, dur = 0.2, gain = 0.15, delay = 0 }) {
+      if (this.muted) return;
+      this.unlock();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, now);
+      if (f2 !== f1) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+      }
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gain, now + Math.min(0.02, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    uiTap() {
+      this._tone({ type: 'sine', f1: 540, f2: 760, dur: 0.09, gain: 0.11 });
+    }
+
+    laser(heroId) {
+      const base = heroId === 'zero' ? 920 : heroId === 'taro' ? 760 : 840;
+      this._tone({ type: 'triangle', f1: base * 1.25, f2: base * 0.42, dur: 0.18, gain: 0.13 });
+      this._tone({ type: 'sine', f1: base * 1.6, f2: base * 0.85, dur: 0.14, gain: 0.09, delay: 0.02 });
+    }
+
+    ice() {
+      const notes = [1046.5, 1318.5, 1568, 2093];
+      notes.forEach((n, i) => {
+        this._tone({ type: 'sine', f1: n, f2: n * 1.03, dur: 0.24, gain: 0.085, delay: i * 0.045 });
+      });
+    }
+
+    shield() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+        this._tone({ type: 'sine', f1: n * 0.9, f2: n, dur: 0.34, gain: 0.08, delay: i * 0.04 });
+      });
+    }
+
+    mega() {
+      this._tone({ type: 'triangle', f1: 320, f2: 960, dur: 0.32, gain: 0.14 });
+      this._tone({ type: 'sine', f1: 440, f2: 880, dur: 0.85, gain: 0.14, delay: 0.15 });
+      this._tone({ type: 'triangle', f1: 659.25, f2: 1318.5, dur: 0.85, gain: 0.1, delay: 0.2 });
+      [1046.5, 1318.5, 1568, 2093].forEach((n, i) => {
+        this._tone({ type: 'sine', f1: n, f2: n * 1.05, dur: 0.28, gain: 0.08, delay: 0.32 + i * 0.09 });
+      });
+    }
+
+    hit() {
+      this._tone({ type: 'sine', f1: 460, f2: 680, dur: 0.1, gain: 0.12 });
+      this._tone({ type: 'triangle', f1: 680, f2: 520, dur: 0.12, gain: 0.08, delay: 0.04 });
+    }
+
+    bubblePop() {
+      this._tone({ type: 'sine', f1: 420, f2: 1120, dur: 0.11, gain: 0.13 });
+    }
+
+    boing() {
+      this._tone({ type: 'sine', f1: 210, f2: 430, dur: 0.16, gain: 0.15 });
+      this._tone({ type: 'sine', f1: 420, f2: 260, dur: 0.16, gain: 0.12, delay: 0.12 });
+      this._tone({ type: 'sine', f1: 260, f2: 360, dur: 0.14, gain: 0.09, delay: 0.24 });
+    }
+
+    defeat() {
+      this._tone({ type: 'sine', f1: 520, f2: 1280, dur: 0.38, gain: 0.11 });
+      this._tone({ type: 'sine', f1: 1568, f2: 2093, dur: 0.26, gain: 0.1, delay: 0.34 });
+    }
+
+    chargeReady() {
+      [587.33, 783.99, 1046.5].forEach((n, i) => {
+        this._tone({ type: 'triangle', f1: n, f2: n * 1.02, dur: 0.22, gain: 0.11, delay: i * 0.07 });
+      });
+    }
+
+    victory() {
+      const melody = [
+        [523.25, 0.00, 0.16],
+        [659.25, 0.14, 0.16],
+        [783.99, 0.28, 0.16],
+        [1046.5, 0.44, 0.38],
+        [880.00, 0.68, 0.18],
+        [1046.5, 0.86, 0.55]
+      ];
+      melody.forEach(([f, d, dur]) => {
+        this._tone({ type: 'triangle', f1: f, f2: f, dur, gain: 0.13, delay: d });
+        this._tone({ type: 'sine', f1: f * 0.5, f2: f * 0.5, dur, gain: 0.07, delay: d });
+      });
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  /* =========================================================
+   * 3. DOM References & Game State
+   * ========================================================= */
+  const canvas = document.getElementById('scene-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const startOverlay = document.getElementById('start-overlay');
+  const victoryOverlay = document.getElementById('victory-overlay');
+  const startPlayBtn = document.getElementById('start-play-btn');
+  const replayBtn = document.getElementById('replay-btn');
+  const switchBtn = document.getElementById('switch-btn');
+  const muteBtn = document.getElementById('mute-btn');
+  const colorTimerEl = document.getElementById('color-timer');
+  const progressStarsEl = document.getElementById('progress-stars');
+  const cheerBanner = document.getElementById('cheer-banner');
+
+  const btnLaser = document.getElementById('btn-laser');
+  const btnIce = document.getElementById('btn-ice');
+  const btnMega = document.getElementById('btn-mega');
+  const megaIco = document.getElementById('mega-ico');
+  const megaLabel = document.getElementById('mega-label');
+  const chargeDotsEl = document.getElementById('charge-dots');
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  const state = {
+    mode: 'menu', // 'menu' | 'playing' | 'victory'
+    heroId: 'tiga',
+    sceneId: 'city',
+    selectedSkill: 'laser', // 'laser' | 'ice'
+    time: 0,
+    spawnedCount: 0,
+    defeatedCount: 0,
+    spawnCooldown: 0.6,
+    megaCharge: 0,
+    shieldTimer: 0,
+    boingFlash: 0,
+    screenShake: 0,
+    boingWobble: 0,
+    armPose: 'idle', // 'idle' | 'laser' | 'ice' | 'shield' | 'mega'
+    armPoseTimer: 0,
+    armSide: 1, // alternates 1 (right) / -1 (left)
+    reticleX: 0.5,
+    reticleY: 0.48,
+    targetReticleX: 0.5,
+    targetReticleY: 0.48,
+    reticlePulse: 0,
+    monsters: [],
+    bubbles: [],
+    beams: [],
+    particles: [],
+    popups: [],
+    confetti: [],
+    bannerTimer: 0,
+    idleHintTimer: 0,
+    nextMonsterId: 1
+  };
+
+  // Pre-generated decorative scenery items
+  const clouds = Array.from({ length: 7 }, (_, i) => ({
+    x: i / 7 + Math.random() * 0.1,
+    y: 0.08 + Math.random() * 0.2,
+    s: 0.7 + Math.random() * 0.7,
+    v: 0.008 + Math.random() * 0.01
+  }));
+
+  const spaceStars = Array.from({ length: 42 }, () => ({
+    x: Math.random(),
+    y: Math.random() * 0.48,
+    r: 1.4 + Math.random() * 2.8,
+    phase: Math.random() * Math.PI * 2,
+    color: ['#ffffff', '#fef08a', '#bae6fd', '#fbcfe8'][Math.floor(Math.random() * 4)]
+  }));
+
+  const cityBuildings = [
+    // Left skyline (far to near)
+    { side: -1, z: 0.16, w: 0.11, h: 0.26, color: '#93c5fd', roof: '#60a5fa', win: '#fef08a' },
+    { side: -1, z: 0.30, w: 0.13, h: 0.32, color: '#fda4af', roof: '#fb7185', win: '#fff7ed' },
+    { side: -1, z: 0.48, w: 0.14, h: 0.28, color: '#fde047', roof: '#f59e0b', win: '#ffffff' },
+    { side: -1, z: 0.68, w: 0.16, h: 0.36, color: '#86efac', roof: '#22c55e', win: '#fef9c3' },
+    // Right skyline (far to near)
+    { side:  1, z: 0.18, w: 0.12, h: 0.29, color: '#c4b5fd', roof: '#8b5cf6', win: '#fef08a' },
+    { side:  1, z: 0.34, w: 0.13, h: 0.25, color: '#7dd3fc', roof: '#0ea5e9', win: '#ffffff' },
+    { side:  1, z: 0.52, w: 0.15, h: 0.34, color: '#fdba74', roof: '#f97316', win: '#fef9c3' },
+    { side:  1, z: 0.72, w: 0.16, h: 0.31, color: '#f9a8d4', roof: '#ec4899', win: '#ffffff' }
+  ];
+
+  /* =========================================================
+   * 4. Layout & HUD Helpers
+   * ========================================================= */
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function buildProgressBadges() {
+    progressStarsEl.innerHTML = '';
+    for (let i = 0; i < TOTAL_MONSTERS; i++) {
+      const span = document.createElement('span');
+      span.className = 'prog-badge' + (i < state.defeatedCount ? ' cleared' : '');
+      span.textContent = i < state.defeatedCount ? '★' : '●';
+      progressStarsEl.appendChild(span);
+    }
+  }
+
+  function updateHUD() {
+    // Progress badges
+    const badges = progressStarsEl.children;
+    for (let i = 0; i < badges.length; i++) {
+      const cleared = i < state.defeatedCount;
+      badges[i].classList.toggle('cleared', cleared);
+      badges[i].textContent = cleared ? '★' : '●';
+    }
+
+    // Skill selection highlight
+    btnLaser.classList.toggle('selected', state.selectedSkill === 'laser');
+    btnIce.classList.toggle('selected', state.selectedSkill === 'ice');
+
+    // Mega charge button state
+    const ready = state.megaCharge >= MEGA_HITS_NEEDED;
+    btnMega.classList.toggle('ready', ready);
+    megaIco.textContent = ready ? '🌟' : '🛡️';
+    megaLabel.textContent = ready ? '超级光线' : '彩虹护盾';
+
+    const dots = chargeDotsEl.children;
+    for (let i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle('lit', i < state.megaCharge);
+    }
+
+    // Color timer gem glow
+    colorTimerEl.classList.toggle('mega-ready', ready);
+    colorTimerEl.classList.toggle('boing-flash', state.boingFlash > 0);
+  }
+
+  function showCheer(text, duration = 2.0) {
+    cheerBanner.textContent = text;
+    cheerBanner.classList.add('show');
+    state.bannerTimer = duration;
+  }
+
+  function addMegaCharge(amount = 1) {
+    const wasReady = state.megaCharge >= MEGA_HITS_NEEDED;
+    state.megaCharge = Math.min(MEGA_HITS_NEEDED, state.megaCharge + amount);
+    if (!wasReady && state.megaCharge >= MEGA_HITS_NEEDED) {
+      sfx.chargeReady();
+      showCheer('🌟 超级光线满啦！快点彩虹大按钮！', 2.6);
+    }
+    updateHUD();
+  }
+
+  /* =========================================================
+   * 5. 2.5D Perspective Projection Helpers
+   * ========================================================= */
+  function getHorizonY() {
+    return H * (W > H ? 0.43 : 0.40);
+  }
+
+  function project(wx, wy, z) {
+    const horizonY = getHorizonY();
+    const clampedZ = Math.max(0.02, Math.min(1.25, z));
+    const depthScale = 0.24 + Math.pow(clampedZ, 1.32) * 0.96;
+    const swayX = (0.5 - state.reticleX) * 20 * clampedZ;
+    const swayY = (0.5 - state.reticleY) * 10 * clampedZ;
+    const spread = Math.min(W * 0.44, H * 0.56);
+    const sx = W * 0.5 + wx * spread * (0.34 + clampedZ * 0.88) + swayX;
+    const groundSpan = (H - horizonY) * 0.80;
+    const groundY = horizonY + groundSpan * (0.05 + Math.pow(clampedZ, 1.25) * 0.78);
+    const sy = groundY - wy * Math.min(W, H) * 0.34 * depthScale + swayY;
+    return { x: sx, y: sy, groundY, scale: depthScale };
+  }
+
+  /* =========================================================
+   * 6. Spawning & Game Lifecycle
+   * ========================================================= */
+  function startNewRound() {
+    sfx.unlock();
+    state.mode = 'playing';
+    state.spawnedCount = 0;
+    state.defeatedCount = 0;
+    state.spawnCooldown = 0.45;
+    state.megaCharge = 0;
+    state.shieldTimer = 0;
+    state.boingFlash = 0;
+    state.screenShake = 0;
+    state.boingWobble = 0;
+    state.armPose = 'idle';
+    state.armPoseTimer = 0;
+    state.monsters = [];
+    state.bubbles = [];
+    state.beams = [];
+    state.particles = [];
+    state.popups = [];
+    state.confetti = [];
+    state.selectedSkill = 'laser';
+    state.idleHintTimer = 0;
+
+    startOverlay.hidden = true;
+    victoryOverlay.hidden = true;
+
+    buildProgressBadges();
+    updateHUD();
+
+    const hero = HEROES[state.heroId];
+    const scene = SCENES[state.sceneId];
+    showCheer(`${hero.name}出动！点一下调皮怪兽发射光线！`, 2.8);
+    // Spawn first cute monster immediately so child sees action right away
+    spawnMonster();
+  }
+
+  function spawnMonster() {
+    if (state.spawnedCount >= TOTAL_MONSTERS) return;
+    const idx = state.spawnedCount;
+    const isBoss = idx === TOTAL_MONSTERS - 1;
+    const spec = KAIJU_SPECIES[idx % KAIJU_SPECIES.length];
+
+    // Pick a lane that isn't crowded with another active monster
+    const lanes = [-0.62, 0.0, 0.62];
+    const activeLanes = state.monsters
+      .filter(m => !m.defeated)
+      .map(m => m.lane);
+    const freeLanes = lanes.filter(l => !activeLanes.some(al => Math.abs(al - l) < 0.35));
+    const lane = isBoss
+      ? 0.0
+      : (freeLanes.length ? freeLanes[Math.floor(Math.random() * freeLanes.length)] : lanes[idx % 3]);
+
+    const hp = isBoss ? 5 : spec.baseHp;
+    state.monsters.push({
+      id: state.nextMonsterId++,
+      kind: spec.kind,
+      name: isBoss ? '大队长' + spec.name : spec.name,
+      spec,
+      isBoss,
+      lane,
+      wx: lane,
+      wy: 0,
+      z: 0.11,
+      hp,
+      maxHp: hp,
+      phase: Math.random() * Math.PI * 2,
+      freezeTimer: 0,
+      hitFlash: 0,
+      squish: 0,
+      bubbleCd: isBoss ? 3.2 : 4.2 + Math.random() * 2.2,
+      defeated: false,
+      flyTimer: 0,
+      flyVx: (Math.random() > 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.35),
+      flyVy: 1.55,
+      flySpin: 0,
+      quip: DEFEAT_QUIPS[idx % DEFEAT_QUIPS.length]
+    });
+    state.spawnedCount++;
+  }
+
+  function spawnBubbleFrom(m) {
+    state.bubbles.push({
+      wx: m.wx,
+      wy: 0.24,
+      z: m.z + 0.04,
+      color: m.spec.accent,
+      phase: Math.random() * Math.PI * 2,
+      alive: true
+    });
+  }
+
+  function triggerVictory() {
+    state.mode = 'victory';
+    sfx.victory();
+    const hero = HEROES[state.heroId];
+    document.getElementById('victory-title').textContent = `${hero.name}太棒啦！地球守好啦！`;
+    document.getElementById('victory-sub').textContent = `${TOTAL_MONSTERS}只调皮小怪兽全都晕乎乎飞回家啦！`;
+
+    // Joyful confetti burst
+    state.confetti = Array.from({ length: 70 }, () => ({
+      x: Math.random() * W,
+      y: -20 - Math.random() * H * 0.4,
+      vx: (Math.random() - 0.5) * 90,
+      vy: 90 + Math.random() * 140,
+      size: 7 + Math.random() * 9,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 8,
+      color: ['#fde047', '#fb7185', '#38bdf8', '#4ade80', '#c084fc', '#fb923c'][Math.floor(Math.random() * 6)]
+    }));
+
+    setTimeout(() => {
+      if (state.mode === 'victory') {
+        victoryOverlay.hidden = false;
+      }
+    }, 650);
+  }
+
+  /* =========================================================
+   * 7. Particles, Floating Popups & Skills
+   * ========================================================= */
+  function spawnBurst(x, y, colors, count = 16, shape = 'star') {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = 70 + Math.random() * 210;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        size: 5 + Math.random() * 9,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.75,
+        color: colors[i % colors.length],
+        shape,
+        rot: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color = '#fffbeb', stroke = '#7c2d12', size = 24) {
+    state.popups.push({
+      x, y, text, color, stroke, size,
+      life: 1.15, maxLife: 1.15, vy: -52
+    });
+  }
+
+  function getMonsterScreenBounds(m) {
+    const p = project(m.wx, m.wy, m.z);
+    const baseR = Math.min(W, H) * (m.isBoss ? 0.145 : 0.118) * p.scale;
+    const centerY = p.y - baseR * 0.85;
+    return { x: p.x, y: centerY, groundY: p.groundY, r: baseR, scale: p.scale };
+  }
+
+  function damageMonster(m, dmg, isFreeze, isMega) {
+    if (m.defeated) return;
+    const b = getMonsterScreenBounds(m);
+    m.hitFlash = 0.25;
+    m.squish = 0.38;
+
+    if (isFreeze) {
+      m.freezeTimer = 4.2;
+      m.hp = Math.max(1, m.hp - 1);
+      spawnBurst(b.x, b.y, ['#ffffff', '#bae6fd', '#38bdf8', '#e0f2fe'], 20, 'flake');
+      addPopup(b.x, b.y - b.r * 0.9, '❄️ 冻住啦！', '#e0f2fe', '#0369a1', 25);
+      addMegaCharge(1);
+      return;
+    }
+
+    m.hp -= dmg;
+    const hero = HEROES[state.heroId];
+    spawnBurst(b.x, b.y, [hero.beamSpark, hero.beamMid, '#ffffff'], isMega ? 26 : 16, 'star');
+
+    if (!isMega) {
+      addMegaCharge(1);
+    }
+
+    if (m.hp <= 0) {
+      m.defeated = true;
+      m.freezeTimer = 0;
+      m.flyTimer = 0.001;
+      state.defeatedCount++;
+      sfx.defeat();
+      updateHUD();
+      addPopup(b.x, b.y - b.r * 0.95, m.quip, '#fef08a', '#9a3412', 26);
+      spawnBurst(b.x, b.y, ['#fde047', '#ffffff', '#fb7185', '#38bdf8'], 24, 'star');
+
+      if (state.defeatedCount >= TOTAL_MONSTERS) {
+        triggerVictory();
+      } else {
+        const left = TOTAL_MONSTERS - state.defeatedCount;
+        if (left === 1) {
+          showCheer('加油！最后 1 只大队长怪兽来啦！', 2.4);
+        } else if (state.defeatedCount === 3) {
+          showCheer('太厉害啦！已经打跑 3 只啦！', 2.0);
+        }
+      }
+    } else {
+      sfx.hit();
+      addPopup(b.x, b.y - b.r * 0.85, isMega ? '超级命中！' : '打中啦！', '#fef08a', '#7c2d12', 22);
+    }
+  }
+
+  function fireAtPoint(clientX, clientY) {
+    if (state.mode !== 'playing') return;
+    sfx.unlock();
+
+    const rect = canvas.getBoundingClientRect();
+    const tapX = clientX - rect.left;
+    const tapY = clientY - rect.top;
+
+    state.targetReticleX = tapX / W;
+    state.targetReticleY = tapY / H;
+    state.reticlePulse = 1.0;
+    state.idleHintTimer = 0;
+
+    // 1. Check bubble hits first (super generous hitbox!)
+    let hitBubble = null;
+    for (const bub of state.bubbles) {
+      if (!bub.alive) continue;
+      const p = project(bub.wx, bub.wy, bub.z);
+      const r = Math.max(46, Math.min(W, H) * 0.065 * p.scale * 1.65);
+      const d = Math.hypot(tapX - p.x, tapY - p.y);
+      if (d <= r) {
+        hitBubble = { bub, x: p.x, y: p.y };
+        break;
+      }
+    }
+
+    // 2. Check monster hits with ultra-forgiving 4yo hitbox + magnet snap
+    let hitMonster = null;
+    let bestDist = Infinity;
+    for (const m of state.monsters) {
+      if (m.defeated) continue;
+      const b = getMonsterScreenBounds(m);
+      const hitRadius = Math.max(74, b.r * 1.55);
+      const d = Math.hypot(tapX - b.x, tapY - b.y);
+      if (d <= hitRadius && d < bestDist) {
+        bestDist = d;
+        hitMonster = { m, x: b.x, y: b.y };
+      }
+    }
+
+    // Aim target snaps softly to hit bubble or monster for super satisfying precision
+    const aimX = hitBubble ? hitBubble.x : (hitMonster ? hitMonster.x : tapX);
+    const aimY = hitBubble ? hitBubble.y : (hitMonster ? hitMonster.y : tapY);
+
+    state.armSide = aimX >= W * 0.5 ? 1 : -1;
+    const isPortrait = H > W;
+    const emitX = state.armSide > 0 ? W * (isPortrait ? 0.80 : 0.77) : W * (isPortrait ? 0.20 : 0.23);
+    const emitY = isPortrait ? H * 0.70 : H * 0.79;
+
+    const isIce = state.selectedSkill === 'ice';
+    const hero = HEROES[state.heroId];
+
+    state.armPose = isIce ? 'ice' : 'laser';
+    state.armPoseTimer = isIce ? 0.42 : 0.26;
+    state.screenShake = Math.max(state.screenShake, isIce ? 4 : 5);
+
+    if (isIce) {
+      sfx.ice();
+      state.beams.push({
+        type: 'ice',
+        x0: emitX, y0: emitY,
+        x1: aimX, y1: aimY,
+        life: 0.44, maxLife: 0.44
+      });
+    } else {
+      sfx.laser(state.heroId);
+      state.beams.push({
+        type: 'laser',
+        x0: emitX, y0: emitY,
+        x1: aimX, y1: aimY,
+        core: hero.beamCore,
+        mid: hero.beamMid,
+        outer: hero.beamOuter,
+        life: 0.28, maxLife: 0.28
+      });
+    }
+
+    if (hitBubble) {
+      hitBubble.bub.alive = false;
+      sfx.bubblePop();
+      spawnBurst(hitBubble.x, hitBubble.y, ['#ffffff', '#67e8f9', '#fde047', '#f472b6'], 16, 'circle');
+      addPopup(hitBubble.x, hitBubble.y - 24, '啵！泡泡破啦！', '#e0f2fe', '#0369a1', 22);
+      addMegaCharge(1);
+    } else if (hitMonster) {
+      damageMonster(hitMonster.m, 1, isIce, false);
+    } else {
+      // Even tapping empty sky gives cheerful sparkles!
+      spawnBurst(aimX, aimY, isIce ? ['#e0f2fe', '#38bdf8'] : [hero.beamSpark, hero.beamMid], 10, isIce ? 'flake' : 'star');
+    }
+  }
+
+  function triggerShieldOrMega() {
+    if (state.mode !== 'playing') return;
+    state.idleHintTimer = 0;
+    sfx.unlock();
+
+    if (state.megaCharge >= MEGA_HITS_NEEDED) {
+      // Unleash Giant Crossed-Arm Mega Specium Beam!
+      state.megaCharge = 0;
+      state.armPose = 'mega';
+      state.armPoseTimer = 1.15;
+      state.screenShake = 11;
+      sfx.mega();
+      updateHUD();
+
+      const hero = HEROES[state.heroId];
+      showCheer(`🌟 ${hero.name}超级${hero.beamName}！`, 2.2);
+
+      // Pick primary target (closest active monster, or screen center)
+      const active = state.monsters.filter(m => !m.defeated);
+      let tx = W * 0.5;
+      let ty = getHorizonY() + (H - getHorizonY()) * 0.25;
+      if (active.length) {
+        active.sort((a, b) => b.z - a.z);
+        const b = getMonsterScreenBounds(active[0]);
+        tx = b.x;
+        ty = b.y;
+      }
+
+      state.beams.push({
+        type: 'mega',
+        x0: W * 0.5,
+        y0: H > W ? H * 0.64 : H * 0.72,
+        x1: tx,
+        y1: ty,
+        core: '#ffffff',
+        mid: hero.beamMid,
+        outer: hero.beamOuter,
+        life: 1.05,
+        maxLife: 1.05
+      });
+
+      // Pop all incoming bubbles immediately
+      for (const bub of state.bubbles) {
+        if (bub.alive) {
+          bub.alive = false;
+          const p = project(bub.wx, bub.wy, bub.z);
+          spawnBurst(p.x, p.y, ['#fde047', '#38bdf8', '#f472b6'], 14, 'star');
+        }
+      }
+
+      // Sweep damage across all active monsters!
+      for (const m of active) {
+        damageMonster(m, 3, false, true);
+      }
+    } else {
+      // Activate Cheerful Rainbow Bubble Shield!
+      state.shieldTimer = 3.8;
+      state.armPose = 'shield';
+      state.armPoseTimer = 0.7;
+      sfx.shield();
+      showCheer('🛡️ 彩虹护盾展开！弹走小泡泡！', 2.0);
+      spawnBurst(W * 0.5, H * 0.52, ['#f472b6', '#fde047', '#34d399', '#38bdf8', '#a855f7'], 24, 'star');
+    }
+  }
+
+  /* =========================================================
+   * 8. Update Loop
+   * ========================================================= */
+  function update(dt) {
+    state.time += dt;
+
+    // Smooth reticle tracking
+    state.reticleX += (state.targetReticleX - state.reticleX) * Math.min(1, dt * 14);
+    state.reticleY += (state.targetReticleY - state.reticleY) * Math.min(1, dt * 14);
+    if (state.reticlePulse > 0) state.reticlePulse = Math.max(0, state.reticlePulse - dt * 3.5);
+
+    if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 28);
+    if (state.boingWobble > 0) state.boingWobble = Math.max(0, state.boingWobble - dt * 3.2);
+    if (state.boingFlash > 0) {
+      state.boingFlash = Math.max(0, state.boingFlash - dt);
+      if (state.boingFlash === 0) updateHUD();
+    }
+    if (state.shieldTimer > 0) state.shieldTimer = Math.max(0, state.shieldTimer - dt);
+
+    if (state.armPoseTimer > 0) {
+      state.armPoseTimer -= dt;
+      if (state.armPoseTimer <= 0) state.armPose = 'idle';
+    }
+
+    if (state.bannerTimer > 0) {
+      state.bannerTimer -= dt;
+      if (state.bannerTimer <= 0) cheerBanner.classList.remove('show');
+    }
+
+    // Drift clouds
+    for (const c of clouds) {
+      c.x += c.v * dt;
+      if (c.x > 1.18) c.x = -0.18;
+    }
+
+    // Update particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 240 * dt;
+      p.rot += 5 * dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    // Update beams
+    for (let i = state.beams.length - 1; i >= 0; i--) {
+      state.beams[i].life -= dt;
+      if (state.beams[i].life <= 0) state.beams.splice(i, 1);
+    }
+
+    // Update popups
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.life -= dt;
+      pop.y += pop.vy * dt;
+      if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+
+    // Update victory confetti
+    for (const cf of state.confetti) {
+      cf.x += cf.vx * dt;
+      cf.y += cf.vy * dt;
+      cf.rot += cf.vrot * dt;
+      if (cf.y > H + 20) {
+        cf.y = -20;
+        cf.x = Math.random() * W;
+      }
+    }
+
+    if (state.mode !== 'playing') return;
+    state.idleHintTimer += dt;
+
+    // Monster spawning cadence (gentle & engaging: up to 2 on screen, last one solo boss)
+    const activeCount = state.monsters.filter(m => !m.defeated).length;
+    if (state.spawnedCount < TOTAL_MONSTERS) {
+      const nextIsBoss = state.spawnedCount === TOTAL_MONSTERS - 1;
+      const maxSimultaneous = nextIsBoss ? 0 : 2;
+      if (activeCount < maxSimultaneous || (activeCount === 0 && !nextIsBoss) || (nextIsBoss && activeCount === 0)) {
+        state.spawnCooldown -= dt;
+        if (state.spawnCooldown <= 0) {
+          spawnMonster();
+          state.spawnCooldown = nextIsBoss ? 1.2 : (activeCount === 0 ? 1.8 : 3.2);
+        }
+      }
+    }
+
+    // Update monsters
+    for (let i = state.monsters.length - 1; i >= 0; i--) {
+      const m = state.monsters[i];
+      if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
+      if (m.squish > 0) m.squish = Math.max(0, m.squish - dt * 1.9);
+
+      if (m.defeated) {
+        // Comical Team Rocket spiral fly-off!
+        m.flyTimer += dt;
+        m.wx += m.flyVx * dt;
+        m.wy += m.flyVy * dt;
+        m.z = Math.max(0.03, m.z - dt * 0.55);
+        m.flySpin += dt * 13;
+        if (m.flyTimer > 1.35) {
+          // Tiny twinkle star at exit
+          const p = project(m.wx, m.wy, m.z);
+          spawnBurst(p.x, p.y, ['#ffffff', '#fef08a'], 10, 'star');
+          state.monsters.splice(i, 1);
+        }
+        continue;
+      }
+
+      if (m.freezeTimer > 0) {
+        m.freezeTimer = Math.max(0, m.freezeTimer - dt);
+        continue;
+      }
+
+      // Advance cheerfully toward visor
+      m.phase += dt * m.spec.hopFreq;
+      m.z += m.spec.speed * dt;
+      m.wy = Math.abs(Math.sin(m.phase)) * m.spec.hopAmp;
+      m.wx = m.lane + Math.sin(m.phase * 0.5) * 0.12;
+
+      // Toss a slow friendly glowing bubble occasionally
+      m.bubbleCd -= dt;
+      if (m.bubbleCd <= 0 && m.z > 0.28 && m.z < 0.78 && state.bubbles.length < 2) {
+        spawnBubbleFrom(m);
+        m.bubbleCd = 4.5 + Math.random() * 2.5;
+      }
+
+      // Reached close to visor: playful boing bounce! NEVER harsh failure!
+      if (m.z >= 0.94) {
+        const b = getMonsterScreenBounds(m);
+        m.z = 0.44; // playfully hops back!
+        m.squish = 0.45;
+        if (state.shieldTimer > 0) {
+          sfx.shield();
+          spawnBurst(b.x, b.y, ['#f472b6', '#fde047', '#38bdf8', '#4ade80'], 22, 'star');
+          addPopup(b.x, b.y - 30, '🛡️ 彩虹护盾弹飞！', '#fef08a', '#065f46', 25);
+        } else {
+          sfx.boing();
+          state.boingWobble = 1.0;
+          state.boingFlash = 0.65;
+          updateHUD();
+          spawnBurst(b.x, b.y, ['#fef08a', '#ffffff', '#fda4af'], 14, 'circle');
+          addPopup(W * 0.5, H * 0.44, '咚~ 痒痒的，弹回去啦！', '#fffbeb', '#b45309', 26);
+        }
+      }
+    }
+
+    // Update bubbles
+    for (let i = state.bubbles.length - 1; i >= 0; i--) {
+      const bub = state.bubbles[i];
+      if (!bub.alive) {
+        state.bubbles.splice(i, 1);
+        continue;
+      }
+      bub.phase += dt * 4;
+      bub.z += dt * 0.20;
+      bub.wy = 0.22 + Math.sin(bub.phase) * 0.06;
+      if (bub.z >= 0.98) {
+        bub.alive = false;
+        const p = project(bub.wx, bub.wy, 0.92);
+        if (state.shieldTimer > 0) {
+          sfx.bubblePop();
+          spawnBurst(p.x, p.y, ['#fde047', '#38bdf8', '#f472b6'], 16, 'star');
+          addPopup(p.x, p.y - 20, '🛡️ 护盾挡住啦！', '#fef08a', '#065f46', 22);
+        } else {
+          sfx.boing();
+          state.boingWobble = 0.7;
+          state.boingFlash = 0.45;
+          updateHUD();
+          spawnBurst(p.x, p.y, ['#ffffff', '#bae6fd'], 12, 'circle');
+          addPopup(W * 0.5, H * 0.48, '啵~ 软软的泡泡！', '#e0f2fe', '#0369a1', 23);
+        }
+      }
+    }
+  }
+
+  /* =========================================================
+   * 9. Drawing: 3 Vibrant Scenes (2.5D First-Person Backdrops)
+   * ========================================================= */
+  function drawCloud(x, y, s) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.beginPath();
+    ctx.arc(x, y, 24 * s, 0, Math.PI * 2);
+    ctx.arc(x + 22 * s, y - 8 * s, 28 * s, 0, Math.PI * 2);
+    ctx.arc(x + 48 * s, y, 22 * s, 0, Math.PI * 2);
+    ctx.arc(x + 24 * s, y + 6 * s, 24 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSceneCity(horizonY) {
+    // Sunny sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, '#38bdf8');
+    sky.addColorStop(0.6, '#7dd3fc');
+    sky.addColorStop(1, '#fef9c3');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizonY + 4);
+
+    // Cheerful sun with rotating soft beams
+    const sunX = W * 0.80;
+    const sunY = horizonY * 0.34;
+    ctx.save();
+    ctx.translate(sunX, sunY);
+    ctx.rotate(state.time * 0.12);
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-14, -120);
+      ctx.lineTo(14, -120);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 44);
+    sunGrad.addColorStop(0, '#ffffff');
+    sunGrad.addColorStop(0.45, '#fef08a');
+    sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 44, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clouds
+    for (const c of clouds) {
+      drawCloud(c.x * W, c.y * H, c.s * (Math.min(W, H) / 680));
+    }
+
+    // Soft pastel hills at horizon
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 8);
+    ctx.quadraticCurveTo(W * 0.22, horizonY - 42, W * 0.45, horizonY + 4);
+    ctx.quadraticCurveTo(W * 0.72, horizonY - 52, W, horizonY + 6);
+    ctx.lineTo(W, horizonY + 20);
+    ctx.lineTo(0, horizonY + 20);
+    ctx.fill();
+
+    // Ground lawn & perspective sunny boulevard
+    const ground = ctx.createLinearGradient(0, horizonY, 0, H);
+    ground.addColorStop(0, '#4ade80');
+    ground.addColorStop(0.45, '#22c55e');
+    ground.addColorStop(1, '#15803d');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Perspective Avenue
+    const vpX = W * 0.5 + (0.5 - state.reticleX) * 14;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.moveTo(vpX - W * 0.06, horizonY);
+    ctx.lineTo(vpX + W * 0.06, horizonY);
+    ctx.lineTo(vpX + W * 0.48, H);
+    ctx.lineTo(vpX - W * 0.48, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(vpX - W * 0.048, horizonY);
+    ctx.lineTo(vpX + W * 0.048, horizonY);
+    ctx.lineTo(vpX + W * 0.38, H);
+    ctx.lineTo(vpX - W * 0.38, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dashed yellow center line
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([18, 18]);
+    ctx.beginPath();
+    ctx.moveTo(vpX, horizonY + 8);
+    ctx.lineTo(vpX, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Colorful cartoon buildings flanking the boulevard
+    for (const b of cityBuildings) {
+      const p = project(b.side * 1.18, 0, b.z);
+      const bw = W * b.w * p.scale;
+      const bh = H * b.h * p.scale;
+      const bx = b.side < 0 ? p.x - bw * 0.85 : p.x - bw * 0.15;
+      const by = p.groundY - bh;
+
+      // Building body
+      ctx.fillStyle = b.color;
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.25)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Roof cap
+      ctx.fillStyle = b.roof;
+      ctx.fillRect(bx - 3, by, bw + 6, Math.max(8, bh * 0.1));
+
+      // Cute glowing windows
+      ctx.fillStyle = b.win;
+      const cols = 3;
+      const rows = 4;
+      const padX = bw * 0.14;
+      const padY = bh * 0.16;
+      const cellW = (bw - padX * 2) / cols;
+      const cellH = (bh - padY * 1.6) / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillRect(
+            bx + padX + c * cellW + cellW * 0.16,
+            by + padY + r * cellH + cellH * 0.16,
+            cellW * 0.66,
+            cellH * 0.56
+          );
+        }
+      }
+    }
+  }
+
+  function drawSceneBay(horizonY) {
+    // Bright ocean sky
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, '#0ea5e9');
+    sky.addColorStop(0.65, '#7dd3fc');
+    sky.addColorStop(1, '#e0f2fe');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizonY + 4);
+
+    // Giant pastel rainbow across the bay
+    const rbColors = ['#fca5a5', '#fdba74', '#fde047', '#86efac', '#7dd3fc', '#c4b5fd'];
+    const rbX = W * 0.52;
+    const rbY = horizonY + 10;
+    const rbBaseR = Math.min(W * 0.42, horizonY * 0.92);
+    ctx.save();
+    ctx.globalAlpha = 0.52;
+    rbColors.forEach((col, idx) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(7, rbBaseR * 0.065);
+      ctx.beginPath();
+      ctx.arc(rbX, rbY, rbBaseR - idx * Math.max(7, rbBaseR * 0.065), Math.PI, 0);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    for (const c of clouds) {
+      drawCloud(c.x * W, c.y * H * 0.92, c.s * (Math.min(W, H) / 720));
+    }
+
+    // Suspension bridge (left-center)
+    ctx.save();
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 4;
+    const brY = horizonY - 2;
+    const t1 = W * 0.16;
+    const t2 = W * 0.46;
+    const tH = Math.min(92, horizonY * 0.36);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(t1 - 6, brY - tH, 12, tH);
+    ctx.fillRect(t2 - 6, brY - tH, 12, tH);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(t1 - 6, brY - tH * 0.65, 12, 8);
+    ctx.fillRect(t2 - 6, brY - tH * 0.65, 12, 8);
+    ctx.beginPath();
+    ctx.moveTo(0, brY - tH * 0.35);
+    ctx.quadraticCurveTo(t1 * 0.5, brY - 8, t1, brY - tH + 8);
+    ctx.quadraticCurveTo((t1 + t2) * 0.5, brY - 6, t2, brY - tH + 8);
+    ctx.quadraticCurveTo(t2 + W * 0.12, brY - 8, W * 0.65, brY);
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, brY - 8, W * 0.66, 9);
+    ctx.restore();
+
+    // Cheerful striped lighthouse on right island
+    const lhX = W * 0.84;
+    const lhY = horizonY + 4;
+    // Sweeping light beam
+    ctx.save();
+    ctx.translate(lhX, lhY - 68);
+    ctx.rotate(Math.sin(state.time * 1.1) * 0.32 - 0.15);
+    const beamG = ctx.createLinearGradient(0, 0, -180, 0);
+    beamG.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+    beamG.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = beamG;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-180, -34);
+    ctx.lineTo(-180, 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.ellipse(lhX, lhY + 4, 58, 18, 0, Math.PI, 0);
+    ctx.fill();
+
+    // Lighthouse tower
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(lhX - 15, lhY);
+    ctx.lineTo(lhX - 10, lhY - 62);
+    ctx.lineTo(lhX + 10, lhY - 62);
+    ctx.lineTo(lhX + 15, lhY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(lhX - 13, lhY - 22, 26, 12);
+    ctx.fillRect(lhX - 11, lhY - 46, 22, 12);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(lhX - 8, lhY - 72, 16, 11);
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(lhX - 12, lhY - 72);
+    ctx.lineTo(lhX, lhY - 86);
+    ctx.lineTo(lhX + 12, lhY - 72);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sparkling turquoise ocean
+    const sea = ctx.createLinearGradient(0, horizonY, 0, H);
+    sea.addColorStop(0, '#38bdf8');
+    sea.addColorStop(0.5, '#0284c7');
+    sea.addColorStop(1, '#0369a1');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Animated wave glints
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineCap = 'round';
+    for (let row = 0; row < 7; row++) {
+      const t = (row + 0.5) / 7;
+      const wy = horizonY + Math.pow(t, 1.35) * (H - horizonY) * 0.88;
+      ctx.lineWidth = 2 + t * 3;
+      for (let col = 0; col < 5; col++) {
+        const wx = ((col * 0.24 + row * 0.11 + state.time * (0.02 + t * 0.03)) % 1.15 - 0.08) * W;
+        const len = 20 + t * 44;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + len, wy);
+        ctx.stroke();
+      }
+    }
+
+    // Wooden pier boardwalk at bottom center for 2.5D depth
+    const vpX = W * 0.5 + (0.5 - state.reticleX) * 14;
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(vpX - W * 0.045, horizonY + 14);
+    ctx.lineTo(vpX + W * 0.045, horizonY + 14);
+    ctx.lineTo(vpX + W * 0.34, H);
+    ctx.lineTo(vpX - W * 0.34, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 2;
+    for (let k = 1; k <= 8; k++) {
+      const py = horizonY + 14 + Math.pow(k / 8, 1.35) * (H - horizonY - 14);
+      const half = W * (0.045 + Math.pow(k / 8, 1.35) * 0.295);
+      ctx.beginPath();
+      ctx.moveTo(vpX - half, py);
+      ctx.lineTo(vpX + half, py);
+      ctx.stroke();
+    }
+  }
+
+  function drawSceneSpace(horizonY) {
+    // Cheerful colorful twilight space sky (vibrant, not scary)
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, '#1e1b4b');
+    sky.addColorStop(0.55, '#3730a3');
+    sky.addColorStop(1, '#6d28d9');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizonY + 6);
+
+    // Dreamy pastel nebula glows
+    const drawNebula = (nx, ny, r, col) => {
+      const g = ctx.createRadialGradient(nx, ny, 4, nx, ny, r);
+      g.addColorStop(0, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(nx, ny, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawNebula(W * 0.24, horizonY * 0.45, W * 0.22, 'rgba(244, 114, 182, 0.32)');
+    drawNebula(W * 0.76, horizonY * 0.35, W * 0.25, 'rgba(56, 189, 248, 0.32)');
+
+    // Twinkling cartoon stars
+    for (const st of spaceStars) {
+      const tw = 0.55 + 0.45 * Math.sin(state.time * 3.2 + st.phase);
+      ctx.fillStyle = st.color;
+      ctx.globalAlpha = tw;
+      ctx.beginPath();
+      ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Cute ringed Saturn planet (left sky)
+    const px = W * 0.22;
+    const py = horizonY * 0.42;
+    const pr = Math.min(W, H) * 0.052;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(0, 0, pr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = Math.max(5, pr * 0.22);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pr * 1.85, pr * 0.46, -0.22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Smiling Blue Earth in right sky
+    const ex = W * 0.78;
+    const ey = horizonY * 0.38;
+    const er = Math.min(W, H) * 0.048;
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(ex, ey, er, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.arc(ex - er * 0.3, ey - er * 0.15, er * 0.42, 0, Math.PI * 2);
+    ctx.arc(ex + er * 0.28, ey + er * 0.2, er * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bright lilac-silver lunar ground
+    const moon = ctx.createLinearGradient(0, horizonY, 0, H);
+    moon.addColorStop(0, '#c4b5fd');
+    moon.addColorStop(0.5, '#a78bfa');
+    moon.addColorStop(1, '#6d28d9');
+    ctx.fillStyle = moon;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Moon craters
+    ctx.fillStyle = 'rgba(76, 29, 149, 0.26)';
+    [
+      [0.2, 0.62, 46, 16],
+      [0.82, 0.68, 56, 18],
+      [0.32, 0.84, 70, 22],
+      [0.72, 0.86, 62, 20]
+    ].forEach(([cx, cy, rx, ry]) => {
+      ctx.beginPath();
+      ctx.ellipse(cx * W, cy * H, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Glowing space base runway leading to horizon
+    const vpX = W * 0.5 + (0.5 - state.reticleX) * 14;
+    ctx.strokeStyle = '#67e8f9';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(vpX - W * 0.05, horizonY + 4);
+    ctx.lineTo(vpX - W * 0.36, H);
+    ctx.moveTo(vpX + W * 0.05, horizonY + 4);
+    ctx.lineTo(vpX + W * 0.36, H);
+    ctx.stroke();
+
+    // Futuristic friendly Space Base domes on horizon
+    [W * 0.16, W * 0.84].forEach((dx, idx) => {
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(dx, horizonY + 8, 42, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = idx === 0 ? '#38bdf8' : '#f472b6';
+      ctx.fillRect(dx - 24, horizonY - 12, 48, 10);
+      // Pulsing beacon
+      const glow = 0.5 + 0.5 * Math.sin(state.time * 4 + idx);
+      ctx.fillStyle = `rgba(254, 240, 138, ${0.5 + glow * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(dx, horizonY - 40, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  /* =========================================================
+   * 10. Drawing: 4 Adorable Non-Scary Cartoon Kaiju
+   * ========================================================= */
+  function drawMonster(m) {
+    const b = getMonsterScreenBounds(m);
+    const { x, y, groundY, r } = b;
+
+    // Ground shadow (fades when flying off)
+    if (!m.defeated) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(x, groundY + 4, r * 0.92, r * 0.26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (m.defeated) {
+      const shrink = Math.max(0.18, 1 - m.flyTimer * 0.65);
+      ctx.scale(shrink, shrink);
+      ctx.rotate(m.flySpin);
+    } else {
+      // Cute bouncy squish + shiver when frozen
+      const sx = 1 + m.squish * 0.35;
+      const sy = 1 - m.squish * 0.25;
+      const tilt = m.freezeTimer > 0
+        ? Math.sin(state.time * 36) * 0.04
+        : Math.sin(m.phase) * 0.07;
+      ctx.rotate(tilt);
+      ctx.scale(sx, sy);
+    }
+
+    const sp = m.spec;
+    const outline = '#33221a';
+    ctx.lineWidth = Math.max(2.5, r * 0.065);
+    ctx.strokeStyle = outline;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // Species-specific cute silhouettes
+    if (m.kind === 'dino') {
+      // Cute orange back spikes
+      ctx.fillStyle = sp.accent;
+      [-0.55, 0, 0.55].forEach(ang => {
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.18, -r * 0.85);
+        ctx.lineTo(0, -r * 1.24);
+        ctx.lineTo(r * 0.18, -r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+      // Stubby waving arms
+      const wave = Math.sin(state.time * 6 + m.id) * 0.22;
+      ctx.fillStyle = sp.body;
+      ctx.save();
+      ctx.translate(-r * 0.82, r * 0.05);
+      ctx.rotate(-0.4 + wave);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.32, r * 0.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(r * 0.82, r * 0.05);
+      ctx.rotate(0.4 - wave);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.32, r * 0.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Plump pear body
+      ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : sp.body;
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.08, r * 0.92, r * 0.98, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Sunny yellow tummy
+      ctx.fillStyle = sp.belly;
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.32, r * 0.56, r * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (m.kind === 'claw') {
+      // Goofy antennae
+      ctx.strokeStyle = sp.accent;
+      ctx.lineWidth = Math.max(3, r * 0.08);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.32, -r * 0.8);
+      ctx.quadraticCurveTo(-r * 0.55, -r * 1.25, -r * 0.22, -r * 1.25);
+      ctx.moveTo(r * 0.32, -r * 0.8);
+      ctx.quadraticCurveTo(r * 0.55, -r * 1.25, r * 0.22, -r * 1.25);
+      ctx.stroke();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = Math.max(2.5, r * 0.065);
+
+      // Clapping big goofy pincers!
+      const clap = Math.sin(state.time * 7 + m.id) * 0.22;
+      [-1, 1].forEach(side => {
+        ctx.save();
+        ctx.translate(side * r * 0.98, -r * 0.05);
+        ctx.rotate(side * (0.25 + clap));
+        ctx.fillStyle = sp.accent;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.36, 0.35, Math.PI * 2 - 0.35);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Round alien body
+      ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : sp.body;
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.06, r * 0.88, r * 0.94, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = sp.belly;
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.36, r * 0.52, r * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (m.kind === 'jelly') {
+      // Cute bouncy pudding dome with sparkly crown sprout
+      ctx.fillStyle = sp.accent;
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.98, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : sp.body;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.95, r * 0.68);
+      ctx.quadraticCurveTo(-r * 1.02, -r * 0.88, 0, -r * 0.92);
+      ctx.quadraticCurveTo(r * 1.02, -r * 0.88, r * 0.95, r * 0.68);
+      ctx.quadraticCurveTo(0, r * 0.96, -r * 0.95, r * 0.68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glossy jelly highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.38, -r * 0.42, r * 0.22, r * 0.13, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Silly Horned-Kaiju with candy-striped horn & fuzzy ears
+      ctx.fillStyle = sp.body;
+      ctx.beginPath();
+      ctx.arc(-r * 0.72, -r * 0.55, r * 0.26, 0, Math.PI * 2);
+      ctx.arc(r * 0.72, -r * 0.55, r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Candy horn
+      ctx.fillStyle = sp.accent;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.22, -r * 0.75);
+      ctx.lineTo(0, -r * 1.32);
+      ctx.lineTo(r * 0.22, -r * 0.75);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Fluffy round body
+      ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : sp.body;
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.08, r * 0.94, r * 0.92, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = sp.belly;
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.34, r * 0.58, r * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Little golden crown for the 7th Boss Captain!
+    if (m.isBoss) {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.4, -r * 0.92);
+      ctx.lineTo(-r * 0.46, -r * 1.32);
+      ctx.lineTo(-r * 0.16, -r * 1.08);
+      ctx.lineTo(0, -r * 1.38);
+      ctx.lineTo(r * 0.16, -r * 1.08);
+      ctx.lineTo(r * 0.46, -r * 1.32);
+      ctx.lineTo(r * 0.4, -r * 0.92);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Rosy cheeks
+    ctx.fillStyle = sp.cheek;
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.48, -r * 0.04, r * 0.16, r * 0.10, 0, 0, Math.PI * 2);
+    ctx.ellipse(r * 0.48, -r * 0.04, r * 0.16, r * 0.10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Expressive cartoon eyes
+    [-r * 0.30, r * 0.30].forEach(ex => {
+      if (m.defeated) {
+        // Comical spiral @_@ dizzy eyes!
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = Math.max(2, r * 0.06);
+        ctx.beginPath();
+        for (let a = 0; a < Math.PI * 4; a += 0.35) {
+          const sr = (a / (Math.PI * 4)) * r * 0.22;
+          const sx = ex + Math.cos(a + state.time * 12) * sr;
+          const sy = -r * 0.24 + Math.sin(a + state.time * 12) * sr;
+          if (a === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex, -r * 0.24, r * 0.23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(ex, -r * 0.22, r * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - r * 0.05, -r * 0.27, r * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Cute goofy mouth
+    ctx.fillStyle = '#be123c';
+    if (m.hitFlash > 0 || m.defeated) {
+      // Surprised "O" mouth
+      ctx.beginPath();
+      ctx.arc(0, r * 0.05, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Playful silly smile
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.02, r * 0.26, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+
+    // Sparkly Cartoon Ice Cube overlay when frozen!
+    if (m.freezeTimer > 0 && !m.defeated) {
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.56)';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = Math.max(3, r * 0.075);
+      ctx.beginPath();
+      ctx.roundRect(-r * 1.12, -r * 1.18, r * 2.24, r * 2.15, r * 0.26);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ice shine diagonal stripes
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = Math.max(2.5, r * 0.06);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.72, -r * 0.85);
+      ctx.lineTo(-r * 0.22, -r * 0.35);
+      ctx.moveTo(-r * 0.82, -r * 0.45);
+      ctx.lineTo(-r * 0.52, -r * 0.15);
+      ctx.stroke();
+    }
+
+    // Spinning golden dizzy stars when defeated!
+    if (m.defeated) {
+      for (let s = 0; s < 3; s++) {
+        const ang = state.time * 10 + (s * Math.PI * 2) / 3;
+        const sx = Math.cos(ang) * r * 0.85;
+        const sy = -r * 1.15 + Math.sin(ang) * r * 0.25;
+        drawStarShape(sx, sy, r * 0.22, '#fde047', '#ffffff');
+      }
+    }
+
+    ctx.restore();
+
+    // Cute visual HP dots above active monster (no stressful numbers)
+    if (!m.defeated) {
+      // Friendly pulsing tap-hint ring if child hasn't tapped for a few seconds
+      if (state.idleHintTimer > 3.2) {
+        const pulse = 1 + Math.sin(state.time * 6) * 0.12;
+        ctx.save();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 4;
+        ctx.globalAlpha = 0.72;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.arc(x, y, r * 1.32 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      const dotR = Math.max(5, r * 0.12);
+      const gap = dotR * 2.6;
+      const startX = x - ((m.maxHp - 1) * gap) / 2;
+      const barY = y - r * 1.38;
+      for (let k = 0; k < m.maxHp; k++) {
+        ctx.beginPath();
+        ctx.arc(startX + k * gap, barY, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = k < m.hp ? '#fb7185' : 'rgba(255,255,255,0.35)';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawStarShape(cx, cy, radius, fill, stroke) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? radius : radius * 0.45;
+      const a = (Math.PI * i) / 5 - Math.PI / 2;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBubble(bub) {
+    const p = project(bub.wx, bub.wy, bub.z);
+    const r = Math.max(20, Math.min(W, H) * 0.058 * p.scale);
+    const pulse = 1 + Math.sin(bub.phase * 1.5) * 0.08;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(pulse, pulse);
+
+    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.45, 'rgba(103, 232, 249, 0.72)');
+    g.addColorStop(0.85, bub.color);
+    g.addColorStop(1, 'rgba(255, 255, 255, 0.95)');
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Cute shine
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.32, -r * 0.34, r * 0.24, r * 0.13, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* =========================================================
+   * 11. Drawing: Beams, First-Person Ultraman Arms & Visor HUD
+   * ========================================================= */
+  function drawBeams() {
+    for (const bm of state.beams) {
+      const t = bm.life / bm.maxLife;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, t * 1.6);
+
+      if (bm.type === 'ice') {
+        // Spinning glowing ice freeze rings flying into 3D scene!
+        const steps = 6;
+        for (let i = 0; i < steps; i++) {
+          const frac = i / (steps - 1);
+          const rx = bm.x0 + (bm.x1 - bm.x0) * frac;
+          const ry = bm.y0 + (bm.y1 - bm.y0) * frac;
+          const rad = (1 - frac * 0.55) * 34 + (1 - t) * 26;
+          ctx.strokeStyle = i % 2 === 0 ? '#ffffff' : '#38bdf8';
+          ctx.lineWidth = 5 * (1 - frac * 0.4);
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, rad, rad * 0.58, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        drawStarShape(bm.x1, bm.y1, 34 * t + 14, '#e0f2fe', '#38bdf8');
+      } else if (bm.type === 'mega') {
+        // Giant Rainbow-Infused Mega Specium Beam!
+        const dx = bm.x1 - bm.x0;
+        const dy = bm.y1 - bm.y0;
+        const ang = Math.atan2(dy, dx);
+        const len = Math.hypot(dx, dy);
+
+        ctx.translate(bm.x0, bm.y0);
+        ctx.rotate(ang);
+
+        const rainbow = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a855f7'];
+        const wave = Math.sin(state.time * 42) * 8;
+        const baseW = Math.min(W, H) * 0.13 * (0.7 + t * 0.5);
+
+        // Outer rainbow aura
+        rainbow.forEach((col, idx) => {
+          const w = baseW * (1.7 - idx * 0.16) + wave * 0.3;
+          ctx.fillStyle = col;
+          ctx.globalAlpha = 0.25 * t;
+          ctx.beginPath();
+          ctx.moveTo(0, -w * 0.5);
+          ctx.lineTo(len, -w * 0.25);
+          ctx.lineTo(len, w * 0.25);
+          ctx.lineTo(0, w * 0.5);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        // Intense glowing white core
+        ctx.globalAlpha = 0.95 * t;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, -baseW * 0.38);
+        ctx.lineTo(len, -baseW * 0.16);
+        ctx.lineTo(len, baseW * 0.16);
+        ctx.lineTo(0, baseW * 0.38);
+        ctx.closePath();
+        ctx.fill();
+
+        // Traveling energy rings along the mega beam
+        for (let r = 0; r < 5; r++) {
+          const f = ((state.time * 3.8 + r * 0.2) % 1);
+          const rx = len * f;
+          const rw = baseW * (0.95 - f * 0.45);
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(rx, 0, rw * 0.32, rw, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Huge starburst at impact
+        drawStarShape(bm.x1, bm.y1, 70 * t + 18, '#fef08a', '#ffffff');
+      } else {
+        // Tapered 3D perspective hero laser beam!
+        const dx = bm.x1 - bm.x0;
+        const dy = bm.y1 - bm.y0;
+        const ang = Math.atan2(dy, dx);
+        const len = Math.hypot(dx, dy);
+
+        ctx.translate(bm.x0, bm.y0);
+        ctx.rotate(ang);
+
+        const drawTaper = (w0, w1, color, alpha) => {
+          ctx.globalAlpha = alpha * t;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0, -w0);
+          ctx.lineTo(len, -w1);
+          ctx.lineTo(len, w1);
+          ctx.lineTo(0, w0);
+          ctx.closePath();
+          ctx.fill();
+        };
+
+        drawTaper(28, 12, bm.outer, 0.45);
+        drawTaper(18, 7, bm.mid, 0.85);
+        drawTaper(9, 3.5, bm.core, 1.0);
+        ctx.restore();
+
+        drawStarShape(bm.x1, bm.y1, 26 * t + 10, '#ffffff', bm.mid);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawSingleArm(side, hero, ox, oy, rot, scale, openPalm, glowStrength) {
+    // side: -1 = left arm, +1 = right arm
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(side * scale, scale);
+    ctx.rotate(rot);
+
+    // Forearm metallic silver cylinder
+    const armGrad = ctx.createLinearGradient(-46, 0, 46, 0);
+    armGrad.addColorStop(0, hero.armShadow);
+    armGrad.addColorStop(0.35, '#ffffff');
+    armGrad.addColorStop(0.7, hero.armSilver);
+    armGrad.addColorStop(1, hero.armShadow);
+
+    ctx.fillStyle = armGrad;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(-42, -135, 84, 240, 34);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hero iconic colored armor stripes
+    ctx.fillStyle = hero.stripe1;
+    ctx.beginPath();
+    ctx.roundRect(-38, -74, 76, 36, 12);
+    ctx.fill();
+
+    ctx.fillStyle = hero.stripe2;
+    ctx.beginPath();
+    ctx.roundRect(-38, -28, 76, 26, 10);
+    ctx.fill();
+
+    // Glowing hero wrist bracelet
+    ctx.fillStyle = hero.goldTrim;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-45, -108, 90, 20, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hand / Gauntlet (Fist or Open Energy Palm)
+    ctx.fillStyle = hero.armSilver;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    if (openPalm) {
+      // Open outstretched glowing palm
+      ctx.beginPath();
+      ctx.arc(0, -142, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Stylized fingers
+      [-22, -8, 8, 22].forEach((fx, i) => {
+        ctx.beginPath();
+        ctx.roundRect(fx - 7, -190 + Math.abs(i - 1.5) * 6, 14, 34, 7);
+        ctx.fill();
+        ctx.stroke();
+      });
+    } else {
+      // Heroic karate-chop / fist hand
+      ctx.beginPath();
+      ctx.roundRect(-34, -172, 68, 56, 24);
+      ctx.fill();
+      ctx.stroke();
+      // Knuckle lines
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, -168);
+      ctx.lineTo(-14, -142);
+      ctx.moveTo(4, -170);
+      ctx.lineTo(4, -142);
+      ctx.moveTo(20, -166);
+      ctx.lineTo(20, -144);
+      ctx.stroke();
+    }
+
+    // Energy glow on hand when firing!
+    if (glowStrength > 0) {
+      const g = ctx.createRadialGradient(0, -146, 4, 0, -146, 62);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.45, state.armPose === 'ice' ? '#67e8f9' : hero.beamSpark);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = glowStrength;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, -146, 62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawUltramanArms() {
+    const hero = HEROES[state.heroId];
+    const isPortrait = H > W;
+    const unit = Math.min(W, H) / 760;
+    const armScale = isPortrait
+      ? Math.max(0.72, Math.min(1.04, unit * 1.38))
+      : Math.max(0.66, Math.min(1.18, unit * 1.08));
+    const breath = Math.sin(state.time * 2.6) * 7;
+    const aimShiftX = (state.reticleX - 0.5) * 24;
+
+    if (state.armPose === 'mega') {
+      // Iconic Crossed-Arm Specium Pose! ("十"字光线)
+      const cx = W * 0.5;
+      const cy = (isPortrait ? H * 0.70 : H * 0.79) + Math.sin(state.time * 35) * 3;
+      // Left arm crossing horizontally
+      drawSingleArm(-1, hero, cx - 88 * armScale, cy + 16 * armScale, 1.38, armScale * 1.02, false, 0.9);
+      // Right arm upright vertical
+      drawSingleArm(1, hero, cx + 22 * armScale, cy + 92 * armScale, -0.06, armScale * 1.08, true, 1.0);
+
+      // Blazing star flare right at crossed wrists
+      drawStarShape(cx, cy - 52 * armScale, 42 * armScale, '#ffffff', '#fde047');
+      return;
+    }
+
+    if (state.armPose === 'shield') {
+      // Both forearms raised defensively projecting Rainbow Shield
+      const shieldY = isPortrait ? H * 0.80 : H * 0.90;
+      drawSingleArm(-1, hero, W * 0.28, shieldY, 0.42, armScale * 1.02, true, 0.75);
+      drawSingleArm(1, hero, W * 0.72, shieldY, 0.42, armScale * 1.02, true, 0.75);
+      return;
+    }
+
+    // Idle / Laser / Ice pose
+    const firingLeft = (state.armPose === 'laser' || state.armPose === 'ice') && state.armSide < 0;
+    const firingRight = (state.armPose === 'laser' || state.armPose === 'ice') && state.armSide > 0;
+    const baseY = isPortrait ? H * 0.84 : H * 0.93;
+
+    const lx = W * (isPortrait ? 0.11 : 0.13) + aimShiftX * 0.5 + (firingLeft ? W * 0.08 : 0);
+    const ly = baseY + breath - (firingLeft ? 48 * armScale : 0);
+    const lRot = 0.28 + (firingLeft ? 0.24 : 0);
+
+    const rx = W * (isPortrait ? 0.89 : 0.87) + aimShiftX * 0.5 - (firingRight ? W * 0.08 : 0);
+    const ry = baseY - breath - (firingRight ? 48 * armScale : 0);
+    const rRot = 0.28 + (firingRight ? 0.24 : 0);
+
+    drawSingleArm(-1, hero, lx, ly, lRot, armScale * (firingLeft ? 1.08 : 0.96), state.armPose === 'ice' && firingLeft, firingLeft ? 0.9 : 0);
+    drawSingleArm(1, hero, rx, ry, rRot, armScale * (firingRight ? 1.08 : 0.96), state.armPose === 'ice' && firingRight, firingRight ? 0.9 : 0);
+  }
+
+  function drawRainbowShieldDome() {
+    if (state.shieldTimer <= 0) return;
+    const alpha = Math.min(1, state.shieldTimer * 0.9);
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.34;
+    const grad = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.18, W * 0.5, H * 0.5, Math.max(W, H) * 0.65);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+    grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.35)');
+    grad.addColorStop(0.78, 'rgba(244, 114, 182, 0.45)');
+    grad.addColorStop(1, 'rgba(250, 204, 21, 0.65)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Shimmering curved barrier arc
+    ctx.globalAlpha = alpha * 0.8;
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.54, Math.min(W, H) * 0.42, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawVisorHUD() {
+    const hero = HEROES[state.heroId];
+    ctx.save();
+
+    // Subtle bright first-person visor edge arcs (left & right)
+    const rimGradL = ctx.createLinearGradient(0, 0, W * 0.09, 0);
+    rimGradL.addColorStop(0, hero.visorTint);
+    rimGradL.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rimGradL;
+    ctx.fillRect(0, 0, W * 0.09, H);
+
+    const rimGradR = ctx.createLinearGradient(W, 0, W * 0.91, 0);
+    rimGradR.addColorStop(0, hero.visorTint);
+    rimGradR.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rimGradR;
+    ctx.fillRect(W * 0.91, 0, W * 0.09, H);
+
+    // Sleek holographic visor brackets
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    const padX = Math.max(16, W * 0.03);
+    const arcY1 = H * 0.24;
+    const arcY2 = H * 0.72;
+    ctx.beginPath();
+    ctx.moveTo(padX + 12, arcY1);
+    ctx.quadraticCurveTo(padX - 6, H * 0.48, padX + 12, arcY2);
+    ctx.moveTo(W - padX - 12, arcY1);
+    ctx.quadraticCurveTo(W - padX + 6, H * 0.48, W - padX - 12, arcY2);
+    ctx.stroke();
+
+    // Soft playful target reticle during active play
+    if (state.mode === 'playing') {
+      const rx = state.reticleX * W;
+      const ry = state.reticleY * H;
+      const isIce = state.selectedSkill === 'ice';
+      const rColor = isIce ? '#67e8f9' : hero.beamSpark;
+      const rad = 26 + state.reticlePulse * 12;
+
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(state.time * 0.7);
+      ctx.strokeStyle = rColor;
+      ctx.lineWidth = 3.2;
+      ctx.globalAlpha = 0.85;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Soft center gem
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawParticlesAndPopups() {
+    for (const p of state.particles) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      if (p.shape === 'star') {
+        drawStarShape(0, 0, p.size, p.color, null);
+      } else if (p.shape === 'flake') {
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 3; i++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(-p.size, 0);
+          ctx.lineTo(p.size, 0);
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Cartoon speech / impact popups
+    for (const pop of state.popups) {
+      const alpha = Math.min(1, (pop.life / pop.maxLife) * 1.8);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = `900 ${pop.size}px "Yuanti SC", "PingFang SC", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = pop.stroke;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
+
+    // Confetti on victory
+    if (state.mode === 'victory') {
+      for (const cf of state.confetti) {
+        ctx.save();
+        ctx.translate(cf.x, cf.y);
+        ctx.rotate(cf.rot);
+        ctx.fillStyle = cf.color;
+        ctx.fillRect(-cf.size * 0.5, -cf.size * 0.3, cf.size, cf.size * 0.6);
+        ctx.restore();
+      }
+    }
+  }
+
+  /* =========================================================
+   * 12. Main Render Frame
+   * ========================================================= */
+  function render() {
+    ctx.save();
+
+    // Gentle screen shake or playful boing wobble
+    if (state.screenShake > 0.2) {
+      ctx.translate(
+        (Math.random() - 0.5) * state.screenShake,
+        (Math.random() - 0.5) * state.screenShake
+      );
+    }
+    if (state.boingWobble > 0.01) {
+      const wb = Math.sin(state.time * 28) * state.boingWobble * 0.025;
+      ctx.translate(W * 0.5, H * 0.5);
+      ctx.scale(1 + wb, 1 - wb);
+      ctx.translate(-W * 0.5, -H * 0.5);
+    }
+
+    const horizonY = getHorizonY();
+    if (state.sceneId === 'city') drawSceneCity(horizonY);
+    else if (state.sceneId === 'bay') drawSceneBay(horizonY);
+    else drawSceneSpace(horizonY);
+
+    // Depth-sorted 2.5D entities (farther first, closer in front)
+    const drawList = [
+      ...state.monsters.map(m => ({ z: m.z, fn: () => drawMonster(m) })),
+      ...state.bubbles.map(b => ({ z: b.z, fn: () => drawBubble(b) }))
+    ].sort((a, b) => a.z - b.z);
+
+    for (const item of drawList) item.fn();
+
+    drawBeams();
+    drawRainbowShieldDome();
+    drawUltramanArms();
+    drawVisorHUD();
+    drawParticlesAndPopups();
+
+    ctx.restore();
+  }
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+   * 13. Input Bindings (Touch / Pointer / Mouse / Keyboard)
+   * ========================================================= */
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    fireAtPoint(e.clientX, e.clientY);
+  }, { passive: false });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (state.mode !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    state.targetReticleX = (e.clientX - rect.left) / W;
+    state.targetReticleY = (e.clientY - rect.top) / H;
+  });
+
+  btnLaser.addEventListener('click', () => {
+    sfx.uiTap();
+    state.selectedSkill = 'laser';
+    updateHUD();
+    showCheer('⚡ 光线射击准备好啦！点怪兽发射！', 1.6);
+  });
+
+  btnIce.addEventListener('click', () => {
+    sfx.uiTap();
+    state.selectedSkill = 'ice';
+    updateHUD();
+    showCheer('❄️ 冰冻光环！点怪兽把它们冻成小冰块！', 1.8);
+  });
+
+  btnMega.addEventListener('click', () => {
+    triggerShieldOrMega();
+  });
+
+  muteBtn.addEventListener('click', () => {
+    const muted = sfx.toggleMute();
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-label', muted ? '已静音，点击开启声音' : '声音已开启，点击静音');
+  });
+
+  switchBtn.addEventListener('click', () => {
+    sfx.uiTap();
+    state.mode = 'menu';
+    victoryOverlay.hidden = true;
+    startOverlay.hidden = false;
+  });
+
+  // Hero picker cards
+  document.querySelectorAll('#hero-grid .choice-card').forEach(card => {
+    card.addEventListener('click', () => {
+      sfx.uiTap();
+      state.heroId = card.dataset.hero;
+      document.querySelectorAll('#hero-grid .choice-card').forEach(c => c.classList.toggle('selected', c === card));
+    });
+  });
+
+  // Scene picker cards
+  document.querySelectorAll('#scene-grid .choice-card').forEach(card => {
+    card.addEventListener('click', () => {
+      sfx.uiTap();
+      state.sceneId = card.dataset.scene;
+      document.querySelectorAll('#scene-grid .choice-card').forEach(c => c.classList.toggle('selected', c === card));
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme && SCENES[state.sceneId]) metaTheme.content = SCENES[state.sceneId].themeColor;
+    });
+  });
+
+  startPlayBtn.addEventListener('click', () => {
+    sfx.uiTap();
+    startNewRound();
+  });
+
+  replayBtn.addEventListener('click', () => {
+    sfx.uiTap();
+    startNewRound();
+  });
+
+  // Keyboard shortcuts for desktop convenience (1=Laser, 2=Ice, 3/Space=Shield/Mega)
+  window.addEventListener('keydown', (e) => {
+    if (state.mode !== 'playing') return;
+    if (e.key === '1') btnLaser.click();
+    else if (e.key === '2') btnIce.click();
+    else if (e.key === '3' || e.key === ' ') {
+      e.preventDefault();
+      triggerShieldOrMega();
+    }
+  });
+
+  // Initialize HUD & start render loop (live animated scene behind start overlay!)
+  buildProgressBadges();
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
