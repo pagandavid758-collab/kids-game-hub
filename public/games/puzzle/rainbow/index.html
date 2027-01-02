@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fff4ce">
   <title>彩虹拼图</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=dino20">
   <script src="../../game-sound.js?v=ipad4" defer></script>
-<script defer src="art.js"></script>
-  <script defer src="play.js?v=ipad4"></script>
+<script defer src="art.js?v=dino20"></script>
+  <script defer src="play.js?v=dino20"></script>
 <link rel="icon" href="data:,">
 </head>
 <body>
@@ -25,12 +25,17 @@
   <header>
     <a id="park" href="../index.html" class="button" aria-label="返回拼图乐园"><svg><use href="#back"/></svg>乐园</a>
     <h1><b>彩</b><b>虹</b><b>拼</b><b>图</b></h1>
-    <span class="meter"><svg><use href="#star"/></svg><span id="count">0 / 16</span></span>
+    <span class="meter"><svg><use href="#star"/></svg><span id="count">0 / 35</span></span>
   </header>
   <nav id="sizes" aria-label="选择拼图片数">
     <button data-size="2" aria-pressed="true">4 片</button>
     <button data-size="3" aria-pressed="false">9 片</button>
     <button data-size="4" aria-pressed="false">16 片</button>
+  </nav>
+  <nav id="tabs" aria-label="筛选拼图主题">
+    <button data-tab="dino" aria-pressed="false">🦕 恐龙专区 (20)</button>
+    <button data-tab="all" aria-pressed="true">🌈 全部 (35)</button>
+    <button data-tab="other" aria-pressed="false">🎨 其他 (15)</button>
   </nav>
   <div id="gallery"></div>
 </main>

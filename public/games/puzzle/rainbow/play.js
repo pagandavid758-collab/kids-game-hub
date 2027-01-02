@@ -2,6 +2,8 @@
   'use strict';
   const $=id=>document.getElementById(id), images=window.puzzleBook;
   const store='rainbow-puzzle:v1', svgNS='http://www.w3.org/2000/svg';
+  const urlTab = new URLSearchParams(location.search).get('tab');
+  let tab = ['dino', 'all', 'other'].includes(urlTab) ? urlTab : 'all';
   let n=2, picture=0, placed=new Set(), selected=-1, drag=null, peek=false, key='', returnY=0;
   let paths=[], saved={};
   try {saved=JSON.parse(localStorage.getItem(store))||{};} catch {}
@@ -10,27 +12,50 @@
   }
   if([2,3,4].includes(saved.lastSize)) n=saved.lastSize;
 
+  function visibleIndices(){
+    const out=[];
+    images.forEach((img,i)=>{
+      const isDino=img.cat==='dino';
+      if(tab==='all'||(tab==='dino'&&isDino)||(tab==='other'&&!isDino)) out.push(i);
+    });
+    return out;
+  }
+
   for(const b of $('sizes').children){
     b.style.setProperty('--n',b.dataset.size);
     b.onclick=()=>{n=Number(b.dataset.size); saved.lastSize=n; save(); album(); window.scrollTo(0,0);};
   }
+  for(const b of $('tabs').children){
+    b.onclick=()=>{
+      tab=b.dataset.tab; returnY=0;
+      try{
+        const u=new URL(location.href);
+        if(tab==='all') u.searchParams.delete('tab'); else u.searchParams.set('tab',tab);
+        history.replaceState(null,'',u);
+      }catch{}
+      album(); window.scrollTo(0,0);
+    };
+  }
   function album(){
     for(const b of $('sizes').children) b.setAttribute('aria-pressed',String(Number(b.dataset.size)===n));
+    for(const b of $('tabs').children) b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
     $('book').hidden=false; $('game').hidden=true;
     $('gallery').replaceChildren();
+    const list=visibleIndices();
     let done=0;
-    images.forEach(({name,src},i)=>{
+    list.forEach((i,idx)=>{
+      const {name,src}=images[i];
       const b=document.createElement('button');
       b.className='cover';
       const completed=saved[i+'-'+n]?.won, pending=saved[i+'-'+n]?.pieces?.length;
       if(completed) done++;
-      b.innerHTML='<img draggable="false" loading="'+(i?'lazy':'eager')+'" src="'+src+'" alt=""><span>'+name+'</span>'+
+      b.innerHTML='<img draggable="false" loading="'+(idx<4?'eager':'lazy')+'" src="'+src+'" alt=""><span>'+name+'</span>'+
         (completed?'<svg class="badge" aria-label="已拼好"><use href="#star"/></svg>':'')+
         (pending?'<span class="partial">继续 '+pending+'/'+n**2+'</span>':'');
       b.onclick=()=>{returnY=window.scrollY; start(i);};
       $('gallery').appendChild(b);
     });
-    $('count').textContent=done+' / '+images.length;
+    $('count').textContent=done+' / '+list.length;
     window.scrollTo(0,returnY);
   }
   // Adjacent pieces share one curve. Reversing an edge also reverses its normal.
@@ -164,7 +189,11 @@
   $('peek').onclick=()=>{if(!drag)togglePeek(!peek);};
   $('choose').onclick=()=>{if(drag)endDrag();document.title='彩虹拼图';album();};
   $('again').onclick=()=>start(picture);
-  $('next').onclick=()=>start((picture+1)%images.length);
+  $('next').onclick=()=>{
+    const list=visibleIndices();
+    const pos=list.indexOf(picture);
+    start(list[(pos+1+list.length)%list.length]);
+  };
   function begin(ev,j){
     if(drag||!ev.isPrimary||ev.button!==0||placed.has(j))return;
     ev.preventDefault();pick(j);

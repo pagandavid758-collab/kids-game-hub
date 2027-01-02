@@ -50,9 +50,9 @@ const games = [
     svg: '<img class="shark" src="./games/ocean/portraits/shark.webp" alt=""><img class="diver" src="./games/ocean/portraits/octopus.webp" alt="">',
   },
   {
-    id: 'puzzle', title: '自然拼图乐园', tag: '8 套 · 72 张彩色插画',
-    desc: '拼花朵、恐龙和海底动物。可以点两块换位置，也能拖着彩虹拼图玩。',
-    href: './games/puzzle/index.html?v=ipad4', bg: 'linear-gradient(135deg,#bddf57,#43be85)',
+    id: 'puzzle', title: '自然拼图乐园', tag: '91 张彩色拼图 · 含 30 张恐龙',
+    desc: '拼 30 张恐龙、花朵和海底动物！新增 20 张恐龙拖拽拼图，还能点两块换位置。',
+    href: './games/puzzle/index.html?v=dino20', bg: 'linear-gradient(135deg,#bddf57,#43be85)',
     shadow: '#31976f', tagBg: '#e8f7c9', tagInk: '#336428',
     btnBg: 'linear-gradient(#62ce64,#29ad70)', btnShadow: '#208355',
     svg: '<img class="pic a" src="./games/puzzle/plants/art/sunflower.svg" alt=""><img class="pic b" src="./games/puzzle/animals/art/panda.svg" alt="">',
