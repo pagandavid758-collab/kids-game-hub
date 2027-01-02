@@ -58,9 +58,9 @@ const games = [
     svg: '<img class="pic a" src="./games/puzzle/plants/art/sunflower.svg" alt=""><img class="pic b" src="./games/puzzle/animals/art/panda.svg" alt="">',
   },
   {
-    id: 'draw', title: '小鱼涂色房', tag: '20 张涂色画 · 自由画',
-    desc: '给小鱼穿新衣，或去彩虹画室，用画笔和贴纸画一幅自己的画。',
-    href: './games/draw/index.html?v=ipad4', bg: 'linear-gradient(135deg,#ffb2bc,#db7ccb)',
+    id: 'draw', title: '小鱼涂色房', tag: '38 张涂色画 · 颜料混色 · 自由画',
+    desc: '红黄蓝颜料能混出不同颜色！10 张趣味涂色 + 28 张彩虹画室模板，还能自由画画贴贴纸。',
+    href: './games/draw/index.html?v=mix1', bg: 'linear-gradient(135deg,#ffb2bc,#db7ccb)',
     shadow: '#b84989', tagBg: '#ffe2f4', tagInk: '#952f6c',
     btnBg: 'linear-gradient(#ff8bc5,#e54893)', btnShadow: '#b72978',
     svg: `<svg viewBox="0 0 140 130" aria-hidden="true">

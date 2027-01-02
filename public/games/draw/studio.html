@@ -7,9 +7,10 @@
   <title>彩虹画室</title>
   <link rel="stylesheet" href="style.css">
   <script src="../game-sound.js?v=ipad4" defer></script>
-<script src="art.js" defer></script>
+  <script src="mix.js?v=mix1" defer></script>
+  <script src="art.js?v=mix1" defer></script>
   <script src="stickers.js" defer></script>
-  <script src="paint.js?v=ipad4" defer></script>
+  <script src="paint.js?v=mix1" defer></script>
 <link rel="icon" href="data:,">
 </head>
 <body>
@@ -60,6 +61,7 @@
         <button data-tool="stick"><svg><use href="#stick"/></svg>贴纸</button>
       </nav>
       <div id="options">
+        <button id="mixToggle" type="button" aria-pressed="true" title="混色模式：两种颜色叠在一起会变成新颜色">🎨 混色</button>
         <div id="widths" aria-label="大小">
           <button data-width="0" aria-label="小号"><i></i></button>
           <button data-width="1" aria-label="中号"><i></i></button>
@@ -69,7 +71,7 @@
       </div>
       <div id="palette"></div>
       <div id="stickers" hidden></div>
-      <p role="status" id="guide"></p>
+      <div id="mixInfo"><span id="mixBadge"></span><p role="status" id="guide"></p></div>
     </section>
   </div>
 </main>

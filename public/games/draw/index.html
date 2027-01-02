@@ -1,26 +1,32 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eaf7f5"><title>小鱼涂色房</title>
-<link rel="stylesheet" href="./color.css?v=sea-3"><script src="../game-sound.js?v=ipad4" defer></script>
-<script src="./color.js?v=ipad4" defer></script>
+<link rel="stylesheet" href="./color.css?v=mix1"><script src="../game-sound.js?v=ipad4" defer></script>
+<script src="./mix.js?v=mix1" defer></script>
+<script src="./color.js?v=mix1" defer></script>
 <link rel="icon" href="data:,">
 </head><body><main class="shell">
 <header class="top"><span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M5 20c8-11 18-10 23-3l7-5v16l-7-5C22 31 13 30 5 20Z" fill="#ffe38a" stroke="#16454c" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13" cy="19" r="1.6" fill="#16454c"/></svg></span><span>海边小画室</span><a class="topmark" id="home" href="../../index.html">← 乐园</a><a href="../puzzle/index.html">玩拼图</a></header>
-<nav class="rooms" aria-label="画画模式"><a aria-current="page" href="./index.html">小鱼涂色</a><a href="./studio.html">彩虹画室<span>自由画 · 16 张涂色画</span></a></nav>
-<div class="intro"><h1>小鱼<span>涂色房</span></h1><p>先选一个颜色，再点小鱼。想涂什么色都可以！</p></div>
+<nav class="rooms" aria-label="画画模式"><a aria-current="page" href="./index.html">小鱼涂色<span>10 张涂色画 · 颜料混色</span></a><a href="./studio.html">彩虹画室<span>自由画 · 28 张涂色画</span></a></nav>
+<div class="intro"><h1>小鱼<span>涂色房</span></h1><p>开启「混色」，把两种颜色叠涂在一起就能调出新颜色！多点几次比例不同，颜色也不一样。</p></div>
 <div class="studio" data-game-panel="color">
-<div class="canvas-panel"><div class="canvas-head"><h2 id="fishName">小丑鱼</h2><div class="game-head-buttons"><span id="pageIndex" class="page-index">第 1 张 / 4</span><button id="game-focus-toggle" class="game-focus-button" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4"/></svg><span>全屏</span></button></div></div>
-<div class="game-surface-slot"><div data-game-surface id="canvas" class="canvas" aria-label="给画里的鱼涂色"></div>
+<div class="canvas-panel"><div class="canvas-head"><h2 id="fishName">小丑鱼</h2><div class="game-head-buttons"><span id="pageIndex" class="page-index">第 1 张 / 10</span><button id="game-focus-toggle" class="game-focus-button" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4"/></svg><span>全屏</span></button></div></div>
+<div class="game-surface-slot"><div data-game-surface id="canvas" class="canvas" aria-label="给画里的图案涂色"></div>
 </div>
-<p id="praise" class="praise" role="status">选个颜色，点一点鱼身试试。</p></div>
+<div class="mix-bar" aria-live="polite"><span class="mix-dot" id="mixDot"></span><span id="mixReadout">混色提示：黄+蓝=绿 · 红+黄=橙 · 红+蓝=紫 · 多点几次调深浅</span></div>
+<p id="praise" class="praise" role="status">选个颜色，点一点图案试试。</p></div>
 <div class="tools">
 <section class="palette-panel" aria-labelledby="paletteTitle"><div class="panel-head"><h2 id="paletteTitle">选颜色</h2><span id="currentColor">橙色</span></div>
+<div class="mode-row" role="group" aria-label="涂色方式">
+  <button id="modeMix" type="button" class="mode-btn" aria-pressed="true">🎨 混色</button>
+  <button id="modeSolid" type="button" class="mode-btn" aria-pressed="false">🖌️ 覆盖</button>
+</div>
 <div id="palette" class="palette" aria-label="颜色"></div>
 <div class="actions"><button id="undo" type="button" disabled>↶ 撤销</button><button id="fish-export" type="button">保存图片</button><button id="reset" type="button" disabled>重新涂</button></div>
 <div id="askReset" class="confirm" hidden><p>要擦掉这张画的所有颜色吗？</p><div class="actions"><button id="cancelReset" type="button">保留这张</button><button id="confirmReset" type="button">擦掉这张</button></div></div></section>
-<section class="paper-panel" aria-labelledby="paperTitle"><h2 id="paperTitle">换一张画</h2><div id="fishList" class="fish-list"></div></section>
+<section class="paper-panel" aria-labelledby="paperTitle"><div class="panel-head"><h2 id="paperTitle">换一张画</h2><span class="paper-count">10 张</span></div><div id="fishList" class="fish-list"></div></section>
 </div>
 <noscript><p>请在浏览器里启用 JavaScript 来玩涂色。</p></noscript></div>
-<footer>没有倒计时，不用登录。涂过的颜色会留在这台设备的浏览器里。</footer></main>
-<dialog id="export-modal" aria-label="保存涂色画"><img alt="我的鱼" id="fish-preview"><p>也可以长按图片保存</p><div class="actions"><button id="back-to-color">继续涂色</button><a id="fish-png" download>下载图片</a></div></dialog>
+<footer>没有倒计时，不用登录。混色配方和画作会留在这台设备的浏览器里。</footer></main>
+<dialog id="export-modal" aria-label="保存涂色画"><img alt="我的画" id="fish-preview"><p>也可以长按图片保存</p><div class="actions"><button id="back-to-color">继续涂色</button><a id="fish-png" download>下载图片</a></div></dialog>
 </body></html>
